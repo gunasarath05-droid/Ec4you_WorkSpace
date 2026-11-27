@@ -34,6 +34,8 @@ const H = {
   updatedAt: "Updated at",
 } as const;
 const HEADERS = Object.values(H);
+/** For warming the cache at server start (see src/instrumentation.ts). */
+export const TASKS_TAB = { tab: TAB, headers: HEADERS };
 
 const STATUSES: Status[] = ["Pending", "In Progress", "Completed"];
 const PRIORITIES: Priority[] = ["High", "Medium", "Low"];

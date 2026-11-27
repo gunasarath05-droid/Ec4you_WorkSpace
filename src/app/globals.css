@@ -771,6 +771,10 @@ p {
   cursor: pointer;
 }
 .cell-link:hover { color: var(--blue-ink); text-decoration: underline; }
+.status-btn { border: 0; background: none; padding: 4px 0; font: inherit; cursor: pointer; border-radius: 999px; }
+.status-btn .status { transition: box-shadow 120ms; }
+.status-btn:hover .status { box-shadow: 0 0 0 2px #cbd5e1; }
+.status-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
 .cell-link:focus-visible,
 .icon-btn:focus-visible,
 .seg:has(input:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 6px; }

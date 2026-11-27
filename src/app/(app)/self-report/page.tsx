@@ -7,8 +7,7 @@ import { listTasks } from "@/lib/store";
 import { dateKey, formatDate, formatTime, shiftDateKey } from "@/lib/time";
 import type { Status } from "@/lib/types";
 import { PageHeader } from "@/components/PageHeader";
-import { StatusPill } from "@/components/StatusPill";
-import { TaskDialog } from "./TaskDialog";
+import { TaskRow } from "./TaskRow";
 
 export const metadata: Metadata = { title: "Self Task Report – Workspace EC4U" };
 export const dynamic = "force-dynamic";
@@ -104,32 +103,20 @@ export default async function SelfReportPage({ searchParams }: { searchParams: S
             </thead>
             <tbody>
               {rows.map((t) => (
-                <tr key={t.id}>
-                  <td className="nowrap">
-                    {formatDate(t.dateKey)}
-                    <div className="small muted">{formatTime(t.createdAt)}</div>
-                  </td>
-                  <td>{clientById(t.clientId)?.name}</td>
-                  <td>
-                    <TaskDialog
-                      task={{
-                        id: t.id,
-                        title: t.title,
-                        details: t.details,
-                        client: clientById(t.clientId)?.name ?? "—",
-                        date: formatDate(t.dateKey),
-                        time: formatTime(t.createdAt),
-                        workType: t.workType,
-                        priority: t.priority,
-                        status: t.status,
-                      }}
-                    />
-                  </td>
-                  <td>{t.workType}</td>
-                  <td>
-                    <StatusPill status={t.status} />
-                  </td>
-                </tr>
+                <TaskRow
+                  key={t.id}
+                  task={{
+                    id: t.id,
+                    title: t.title,
+                    details: t.details,
+                    client: clientById(t.clientId)?.name ?? "—",
+                    date: formatDate(t.dateKey),
+                    time: formatTime(t.createdAt),
+                    workType: t.workType,
+                    priority: t.priority,
+                    status: t.status,
+                  }}
+                />
               ))}
               {rows.length === 0 ? (
                 <tr>

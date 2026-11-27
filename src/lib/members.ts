@@ -16,6 +16,8 @@ export const EMAIL_DOMAIN = (process.env.ALLOWED_EMAIL_DOMAIN ?? "ec4you.in").to
 const TAB = "Members";
 const H = { id: "ID", name: "Name", email: "Email", teamId: "Team ID", team: "Team", registeredAt: "Registered at" } as const;
 const HEADERS = Object.values(H);
+/** For warming the cache at server start (see src/instrumentation.ts). */
+export const MEMBERS_TAB = { tab: TAB, headers: HEADERS };
 
 const FILE = path.join(process.cwd(), "data", "members.json");
 

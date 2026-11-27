@@ -4,6 +4,12 @@
  *   GOOGLE_SCRIPT_URL     – the Web app URL from Apps Script (ends in /exec)
  *   GOOGLE_SCRIPT_SECRET  – the same value as SECRET in Code.gs
  * The secret is sent in the POST body (never in the URL), so it doesn't end up in logs or history.
+ *
+ * Speed: each Apps Script call takes 2–5 s, so reads never wait for it after the first load.
+ * We keep the last copy of each tab in memory, serve it instantly, and refresh it in the
+ * background once it's older than FRESH_MS ("stale-while-revalidate"). The app's own writes
+ * are applied to that copy straight away, so people see their changes immediately.
+ * Edits typed into the Sheet by hand show up within a page load or two (~15–30 s).
  */
 
 export const sheetsEnabled = () => Boolean(process.env.GOOGLE_SCRIPT_URL);
@@ -44,51 +50,125 @@ async function call(body: Record<string, unknown>): Promise<Reply & { ok: true }
   return data;
 }
 
-/* ---------- reading (with a short cache) ---------- */
+/* ---------- in-memory copy of each tab ---------- */
+
+const FRESH_MS = 15_000;
+
+type Entry = {
+  values?: string[][]; // header row + data rows, as last read (plus our own writes)
+  fetchedAt: number;
+  headers: string[]; // headers the app expects (sent so the script can create them)
+  loading?: Promise<string[][]>;
+  writes: number; // bumps on every write, so an in-flight read can't undo a newer write
+};
+
+// On globalThis so every route bundle and dev hot-reload shares one copy.
+const store: Map<string, Entry> = ((globalThis as { __sheetTabs?: Map<string, Entry> }).__sheetTabs ??= new Map());
+
+function entry(tab: string, headers: string[]): Entry {
+  let e = store.get(tab);
+  if (!e) {
+    e = { fetchedAt: 0, headers, writes: 0 };
+    store.set(tab, e);
+  }
+  return e;
+}
+
+function refresh(tab: string, e: Entry): Promise<string[][]> {
+  if (e.loading) return e.loading;
+  const writesAtStart = e.writes;
+  const p = call({ action: "read", tab, headers: e.headers })
+    .then(({ values = [] }) => {
+      if (e.writes === writesAtStart) {
+        e.values = values;
+        e.fetchedAt = Date.now();
+      } else {
+        // A write landed while we were reading: this copy may predate it. Keep ours, read again soon.
+        e.fetchedAt = 0;
+      }
+      return e.values ?? values;
+    })
+    .finally(() => {
+      e.loading = undefined;
+    });
+  e.loading = p;
+  return p;
+}
+
+/** Start loading tabs in the background (e.g. at server start) so the first visitor doesn't wait. */
+export function prefetch(tabs: { tab: string; headers: string[] }[]) {
+  if (!sheetsEnabled()) return;
+  for (const { tab, headers } of tabs) {
+    refresh(tab, entry(tab, headers)).catch((err) => console.error(`[sheets] prefetch ${tab}:`, (err as Error).message));
+  }
+}
+
+async function values(tab: string, headers: string[]): Promise<string[][]> {
+  const e = entry(tab, headers);
+  if (!e.values) return refresh(tab, e); // first load ever: we have to wait
+  if (Date.now() - e.fetchedAt > FRESH_MS) {
+    refresh(tab, e).catch((err) => console.error(`[sheets] background refresh ${tab}:`, (err as Error).message));
+  }
+  return e.values; // instant, even while a refresh runs
+}
+
+/* ---------- reading ---------- */
 
 export type Table = { headers: string[]; rows: { get: (header: string) => string }[] };
 
-const CACHE_MS = 10_000;
-const cache = new Map<string, { at: number; table: Promise<Table> }>();
-
-export function invalidate(tab: string) {
-  cache.delete(tab);
-}
-
 /** Read a whole tab. Columns are looked up by header name, so reordering columns in the Sheet is safe. */
-export function readTable(tab: string, headers: string[]): Promise<Table> {
-  const hit = cache.get(tab);
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.table;
-  const table = call({ action: "read", tab, headers }).then(({ values = [] }) => {
-    const [head = [], ...body] = values;
-    const names = head.map((h) => String(h).trim());
-    const index = new Map(names.map((h, i) => [h, i]));
-    return {
-      headers: names,
-      rows: body.map((cells) => ({
-        get: (h: string) => {
-          const at = index.get(h);
-          return at === undefined ? "" : String(cells[at] ?? "").trim();
-        },
-      })),
-    };
-  });
-  cache.set(tab, { at: Date.now(), table });
-  table.catch(() => cache.delete(tab));
-  return table;
+export async function readTable(tab: string, headers: string[]): Promise<Table> {
+  const [head = [], ...body] = await values(tab, headers);
+  const names = head.map((h) => String(h).trim());
+  const index = new Map(names.map((h, i) => [h, i]));
+  return {
+    headers: names,
+    rows: body.map((cells) => ({
+      get: (h: string) => {
+        const at = index.get(h);
+        return at === undefined ? "" : String(cells[at] ?? "").trim();
+      },
+    })),
+  };
 }
 
 /* ---------- writing ---------- */
 
+/** Header row in our copy, adding any expected header the script will have appended too. */
+function headRow(e: Entry): string[] {
+  const head = (e.values ??= [[]])[0] ?? (e.values[0] = []);
+  for (const h of e.headers) if (!head.includes(h)) head.push(h);
+  return head;
+}
+
 /** Append one row; values go under their header names. The script stores them as plain text. */
 export async function appendRow(tab: string, headers: string[], record: Record<string, string>) {
   await call({ action: "append", tab, headers, record });
-  invalidate(tab);
+  const e = entry(tab, headers);
+  e.writes++;
+  if (e.values) {
+    const head = headRow(e);
+    e.values.push(head.map((h) => record[h] ?? ""));
+  }
 }
 
 /** Overwrite some columns of the row whose "ID" column equals id. Returns false if no such row. */
 export async function updateRowById(tab: string, headers: string[], id: string, record: Record<string, string>): Promise<boolean> {
   const { updated } = await call({ action: "updateById", tab, headers, id, record });
-  invalidate(tab);
+  const e = entry(tab, headers);
+  e.writes++;
+  if (updated && e.values) {
+    const head = headRow(e);
+    const idCol = head.indexOf("ID");
+    const row = e.values.slice(1).find((r) => r[idCol] === id);
+    if (row) {
+      for (const [h, v] of Object.entries(record)) {
+        const col = head.indexOf(h);
+        if (col >= 0) row[col] = v;
+      }
+    } else {
+      e.fetchedAt = 0; // row not in our copy: pick it up on the next read
+    }
+  }
   return Boolean(updated);
 }

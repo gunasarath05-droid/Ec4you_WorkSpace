@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { setTaskStatus } from "@/app/actions";
 import type { Priority, Status } from "@/lib/types";
 import { IconX } from "@/components/icons";
+import { StatusPill } from "@/components/StatusPill";
 
 const STATUSES: Status[] = ["Pending", "In Progress", "Completed"];
 
@@ -19,8 +20,11 @@ export type TaskView = {
   status: Status;
 };
 
-/** Task title in the table; clicking it opens the task with a status picker. */
-export function TaskDialog({ task }: { task: TaskView }) {
+/**
+ * One row of the Self Report table. Clicking the task title or the status pill opens
+ * the task in a popup where the status can be changed.
+ */
+export function TaskRow({ task }: { task: TaskView }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [status, setStatus] = useState<Status>(task.status);
   const [error, setError] = useState("");
@@ -51,10 +55,22 @@ export function TaskDialog({ task }: { task: TaskView }) {
   }
 
   return (
-    <>
-      <button type="button" className="cell-link" onClick={open} aria-haspopup="dialog">
-        {task.title}
-      </button>
+    <tr>
+      <td className="nowrap">
+        {task.date}
+        <div className="small muted">{task.time}</div>
+      </td>
+      <td>{task.client}</td>
+      <td>
+        <button type="button" className="cell-link" onClick={open} aria-haspopup="dialog">
+          {task.title}
+        </button>
+      </td>
+      <td>{task.workType}</td>
+      <td>
+        <button type="button" className="status-btn" onClick={open} aria-haspopup="dialog" aria-label={`Status: ${task.status}. Change status of ${task.title}`}>
+          <StatusPill status={task.status} />
+        </button>
       <dialog
         ref={ref}
         className="dialog"
@@ -126,6 +142,7 @@ export function TaskDialog({ task }: { task: TaskView }) {
           </div>
         </form>
       </dialog>
-    </>
+      </td>
+    </tr>
   );
 }
