@@ -1,0 +1,59 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { logout } from "@/app/actions";
+import { Avatar } from "./Avatar";
+import { IconBell, IconGrid, IconLogout, IconPlus, IconReport, IconSearch, IconSun, IconUsers } from "./icons";
+
+const NAV = [
+  { href: "/dashboard", label: "Dashboard", Icon: IconGrid },
+  { href: "/meeting", label: "Morning Meeting", Icon: IconSun },
+  { href: "/team-tasks", label: "Team Tasks", Icon: IconUsers },
+  { href: "/self-report", label: "Self Task Report", Icon: IconReport },
+];
+
+export function Sidebar({ user }: { user: { name: string; teamName: string; color: string } }) {
+  const pathname = usePathname();
+  return (
+    <nav className="sidebar" aria-label="Main">
+      <form action="/team-tasks" className="search-pill" role="search">
+        <IconSearch size={16} />
+        <input type="search" name="q" placeholder="Search tasks" aria-label="Search tasks" />
+      </form>
+      <span className="nav-item muted-item">
+        <IconBell />
+        <span className="grow">Notifications</span>
+      </span>
+      <hr className="divider" />
+      {NAV.map(({ href, label, Icon }) => {
+        const active = pathname.startsWith(href);
+        return (
+          <Link key={href} href={href} className={active ? "nav-item active" : "nav-item"} aria-current={active ? "page" : undefined}>
+            <Icon />
+            {label}
+          </Link>
+        );
+      })}
+      <hr className="divider" />
+      <Link href="/meeting" className="nav-item">
+        <IconPlus />
+        New Task Update
+      </Link>
+      <div className="grow" />
+      <div className="user-card">
+        <Avatar name={user.name} color={user.color} size={38} />
+        <div className="grow">
+          <div className="user-name">{user.name}</div>
+          <div className="user-team">{user.teamName}</div>
+        </div>
+      </div>
+      <form action={logout}>
+        <button type="submit" className="nav-item danger">
+          <IconLogout />
+          Log out
+        </button>
+      </form>
+    </nav>
+  );
+}
