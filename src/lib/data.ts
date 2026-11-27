@@ -15,8 +15,8 @@ export const TEAMS: Team[] = [
 
 const c = (id: string, name: string, link?: string): Client => ({ id, name, link });
 
-/** Active clients, shown in the Morning Meeting picker. */
-export const CLIENTS: Client[] = [
+/** Clients in any order; the exported CLIENTS list is sorted A–Z. Add new ones anywhere. */
+const CLIENT_LIST: Client[] = [
   c("relux", "Relux", "https://reluxelectric.com/"),
   c("svj", "SVJ", "https://www.srivishaljewellers.in/"),
   c("tdm", "TDM", "https://suryaautocafe.com/"),
@@ -35,7 +35,15 @@ export const CLIENTS: Client[] = [
   c("sujes-bakes", "Sujes Bakes", "https://www.instagram.com/sujes_bakes/"),
   c("ec4ras", "EC4Ras", "https://ecklien4ras.com/"),
   c("saral", "Saral", "https://www.instagram.com/saral.utsav/"),
-  c("ec4you", "EC4You (Internal)"),
+];
+
+/** Internal work isn't a client, so it always sits at the end of the list. */
+const INTERNAL = c("ec4you", "EC4You (Internal)");
+
+/** Clients shown in the Morning Meeting picker: A–Z by name (case-insensitive), then internal work. */
+export const CLIENTS: Client[] = [
+  ...[...CLIENT_LIST].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" })),
+  INTERNAL,
 ];
 
 /** What to show under a client's name: website domain, Instagram handle, or a note. */
