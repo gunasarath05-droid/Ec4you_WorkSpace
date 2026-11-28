@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { SEED_CLIENTS, sortClients } from "./data";
 import { getDb, mongoEnabled } from "./db";
 import type { Client } from "./types";
@@ -8,20 +9,31 @@ import type { Client } from "./types";
  * in the Admin panel. Without MongoDB the fixed list in data.ts is used.
  */
 
+// Checked once per server instance, not on every read (each query is a network round trip).
+const seeded: { done?: boolean } = ((globalThis as { __clientsSeeded?: { done?: boolean } }).__clientsSeeded ??= {});
+
 async function collection() {
   const col = (await getDb()).collection<Client>("clients");
-  // First use: copy the starting list in. Upserts by id, so two servers doing it at once is harmless.
-  if ((await col.estimatedDocumentCount()) === 0) {
-    await col.bulkWrite(SEED_CLIENTS.map((c) => ({ updateOne: { filter: { id: c.id }, update: { $setOnInsert: c }, upsert: true } })));
+  if (!seeded.done) {
+    // First use: copy the starting list in. Upserts by id, so two servers doing it at once is harmless.
+    if ((await col.estimatedDocumentCount()) === 0) {
+      await col.bulkWrite(SEED_CLIENTS.map((c) => ({ updateOne: { filter: { id: c.id }, update: { $setOnInsert: c }, upsert: true } })));
+    }
+    seeded.done = true;
   }
   return col;
 }
 
+/** Every client, read at most once per request (layout, page and timeline share it). */
+const loadAll = cache(async (): Promise<Client[]> => {
+  if (!mongoEnabled()) return SEED_CLIENTS;
+  return sortClients(await (await collection()).find({}, { projection: { _id: 0 } }).toArray());
+});
+
 /** All clients, A–Z (internal last). Pass { includeHidden: false } for the Morning Meeting picker. */
 export async function getClients({ includeHidden = true } = {}): Promise<Client[]> {
-  if (!mongoEnabled()) return SEED_CLIENTS;
-  const list = await (await collection()).find(includeHidden ? {} : { hidden: { $ne: true } }, { projection: { _id: 0 } }).toArray();
-  return sortClients(list);
+  const all = await loadAll();
+  return includeHidden ? all : all.filter((c) => !c.hidden);
 }
 
 /** id → client lookup for pages that show many tasks. */

@@ -112,9 +112,6 @@ export function syncPending(): Promise<void> {
   return state.running;
 }
 
-/** v1 records were written before layouts existed. */
-const layoutOf = (doc: { sheet?: Document }) => (doc.sheet?.layout as string | undefined) ?? "v1";
-
 async function drain<D extends { id: string; sheet?: Document; deleted?: boolean }>(col: Collection<D>, L: Layout<D>, ctx: Ctx, orderBy: string) {
   const headers = Object.keys(L.columns);
   // Records to send: changed ones, plus anything not yet written in the current layout.
@@ -130,24 +127,25 @@ async function drain<D extends { id: string; sheet?: Document; deleted?: boolean
     if (!doc) return;
 
     const rev = doc.sheet?.rev;
-    const inThisLayout = Boolean(doc.sheet?.appended) && layoutOf(doc) === L.layout;
     try {
       if (doc.deleted) {
-        if (inThisLayout) {
-          try {
-            await deleteRowById(L.tab, headers, doc.id);
-          } catch (err) {
-            if (!(err instanceof OutdatedScriptError) || !("Status" in L.columns)) throw err;
-            // Old Code.gs without deleteById: mark the row instead of leaving it looking live.
-            await updateRowById(L.tab, headers, doc.id, { Status: "Deleted" });
-          }
+        // By ID, whatever our flags say (a timed-out append may still have landed). No row: no-op.
+        try {
+          await deleteRowById(L.tab, headers, doc.id);
+        } catch (err) {
+          if (!(err instanceof OutdatedScriptError)) throw err;
+          // Old Code.gs without deleteById: mark the row instead of leaving it looking live.
+          if ("Status" in L.columns) await updateRowById(L.tab, headers, doc.id, { Status: "Deleted" });
         }
         await col.deleteOne({ _id: doc._id } as never);
         continue;
       }
       const record = Object.fromEntries(Object.entries(L.columns).map(([h, f]) => [h, f(doc, ctx)]));
-      // Update the existing row; if it was never added here (or was deleted in the Sheet), append it.
-      const updated = inThisLayout ? await updateRowById(L.tab, headers, doc.id, record) : false;
+      // Always try "update the row with this ID" first, even for records we think are new:
+      // an earlier append may have reached the Sheet even though its reply timed out
+      // (Apps Script cold starts can take 25 s+). Appending only when no such row exists
+      // keeps retries from creating duplicate rows.
+      const updated = await updateRowById(L.tab, headers, doc.id, record);
       if (!updated) await appendRow(L.tab, headers, record);
       // Clear dirty only if nothing changed while we were sending.
       const done = await col.updateOne({ _id: doc._id, "sheet.rev": rev } as never, {

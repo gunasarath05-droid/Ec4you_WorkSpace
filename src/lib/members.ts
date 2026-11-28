@@ -1,5 +1,6 @@
 import { promises as fs } from "fs";
 import path from "path";
+import { cache } from "react";
 import { teamById } from "./data";
 import { getDb, mongoEnabled } from "./db";
 import { bumpRev, markDirty, newSheetState, scheduleSheetSync } from "./sheet-sync";
@@ -51,11 +52,12 @@ async function readFromFile(): Promise<Member[]> {
   }
 }
 
-export async function allMembers(): Promise<Member[]> {
+/** Read at most once per request: layout, page and timeline all need it. */
+export const allMembers = cache(async (): Promise<Member[]> => {
   const m = mode();
   if (m === "mongo") return (await membersCollection()).find(LIVE, PROJECTION).sort({ name: 1 }).toArray();
   return m === "sheet" ? readFromSheet() : readFromFile();
-}
+});
 
 export async function memberById(id: string): Promise<Member | undefined> {
   if (mode() === "mongo") return (await (await membersCollection()).findOne({ id, ...LIVE }, PROJECTION)) ?? undefined;
