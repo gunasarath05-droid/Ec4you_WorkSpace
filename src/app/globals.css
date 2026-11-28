@@ -771,6 +771,12 @@ p {
   cursor: pointer;
 }
 .cell-link:hover { color: var(--blue-ink); text-decoration: underline; }
+.btn-loader { width: 40px; height: auto; margin: -4px 0; }
+/* Decorative GIFs: off for people who asked their OS for less motion. */
+@media (prefers-reduced-motion: reduce) { .anim-gif { display: none; } }
+.success { position: relative; }
+/* Fixed so no scroll area clips the burst; sits over the upper middle of the screen. */
+.confetti { position: fixed; left: 50%; top: 18%; width: 260px; height: 260px; transform: translateX(-50%); pointer-events: none; z-index: 60; }
 .btn-sm { min-height: 34px; padding: 0 14px; font-size: 13px; }
 .btn-danger { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 .btn-danger:hover { background: #991b1b; border-color: #991b1b; color: #fff; }

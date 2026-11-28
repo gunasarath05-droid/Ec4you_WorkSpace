@@ -10,6 +10,7 @@ import { Avatar } from "@/components/Avatar";
 import { StatusPill } from "@/components/StatusPill";
 import { IconCheck, IconGlobe, IconInstagram, IconSearch } from "@/components/icons";
 import { useNow } from "@/components/LiveClock";
+import { ButtonLoader, PlayOnce } from "@/components/Anim";
 
 type Step = 1 | 2;
 const STEPS = ["Client & Task", "Today’s List"] as const;
@@ -32,6 +33,7 @@ export function MeetingFlow({ member, team, clients }: Props) {
   const [priority, setPriority] = useState<Priority>("Medium");
   const [error, setError] = useState("");
   const [todays, setTodays] = useState<Task[]>([]);
+  const [confetti, setConfetti] = useState(0); // bumps on each successful submit
   const [pending, startTransition] = useTransition();
   const now = useNow();
 
@@ -64,6 +66,7 @@ export function MeetingFlow({ member, team, clients }: Props) {
       });
       if (!res.ok) return setError(res.error);
       setTodays(res.todays);
+      setConfetti((n) => n + 1);
       setStep(2);
     });
   }
@@ -163,7 +166,13 @@ export function MeetingFlow({ member, team, clients }: Props) {
             ) : null}
             <div className="flow-footer end">
               <button type="submit" className="btn" disabled={pending}>
-                {pending ? "Submitting…" : "Submit update"}
+                {pending ? (
+                  <>
+                    <ButtonLoader /> Submitting…
+                  </>
+                ) : (
+                  "Submit update"
+                )}
               </button>
             </div>
           </div>
@@ -173,6 +182,7 @@ export function MeetingFlow({ member, team, clients }: Props) {
       {step === 2 && (
         <div className="flow-body">
           <div className="success">
+            <PlayOnce src="/anim/confetti.gif" play={confetti} durationMs={2600} width={150} height={150} className="confetti" />
             <span className="success-icon">
               <IconCheck size={16} />
             </span>

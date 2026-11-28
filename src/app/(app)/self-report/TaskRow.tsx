@@ -5,6 +5,7 @@ import { setTaskStatus } from "@/app/actions";
 import type { Priority, Status } from "@/lib/types";
 import { IconX } from "@/components/icons";
 import { StatusPill } from "@/components/StatusPill";
+import { ButtonLoader, PlayOnce } from "@/components/Anim";
 
 const STATUSES: Status[] = ["Pending", "In Progress", "Completed"];
 
@@ -30,6 +31,7 @@ export function TaskRow({ task }: { task: TaskView }) {
   const [current, setCurrent] = useState<Status>(task.status);
   const [status, setStatus] = useState<Status>(task.status); // picked in the popup
   const [error, setError] = useState("");
+  const [confetti, setConfetti] = useState(0); // bumps when this task is marked Completed
   const [pending, startTransition] = useTransition();
   const titleId = useId();
 
@@ -55,6 +57,7 @@ export function TaskRow({ task }: { task: TaskView }) {
     startTransition(async () => {
       const res = await setTaskStatus(task.id, status);
       if (!res.ok) return setError(res.error);
+      if (res.status === "Completed" && current !== "Completed") setConfetti((n) => n + 1); // same burst as a submitted update
       setCurrent(res.status);
       close();
     });
@@ -77,6 +80,7 @@ export function TaskRow({ task }: { task: TaskView }) {
         <button type="button" className="status-btn" onClick={open} aria-haspopup="dialog" aria-label={`Status: ${current}. Change status of ${task.title}`}>
           <StatusPill status={current} />
         </button>
+        <PlayOnce src="/anim/confetti.gif" play={confetti} durationMs={2600} width={150} height={150} className="confetti" />
       <dialog
         ref={ref}
         className="dialog"
@@ -143,7 +147,13 @@ export function TaskRow({ task }: { task: TaskView }) {
               Cancel
             </button>
             <button type="submit" className="btn" disabled={pending || status === current}>
-              {pending ? "Saving…" : "Save status"}
+              {pending ? (
+                <>
+                  <ButtonLoader /> Saving…
+                </>
+              ) : (
+                "Save status"
+              )}
             </button>
           </div>
         </form>

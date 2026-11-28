@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { login, type LoginState } from "../actions";
 import type { Team } from "@/lib/types";
+import { ButtonLoader } from "@/components/Anim";
 
 export function LoginForm({ teams, domain }: { teams: Pick<Team, "id" | "name">[]; domain: string }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, { step: "email" });
@@ -58,7 +59,13 @@ export function LoginForm({ teams, domain }: { teams: Pick<Team, "id" | "name">[
           </p>
         ) : null}
         <button type="submit" className="btn btn-block" disabled={pending}>
-          {pending ? "Saving…" : "Save and continue"}
+          {pending ? (
+            <>
+              <ButtonLoader /> Saving…
+            </>
+          ) : (
+            "Save and continue"
+          )}
         </button>
       </form>
     );
@@ -91,7 +98,13 @@ export function LoginForm({ teams, domain }: { teams: Pick<Team, "id" | "name">[
         </p>
       ) : null}
       <button type="submit" className="btn btn-block" disabled={pending}>
-        {pending ? "Checking…" : "Continue"}
+        {pending ? (
+          <>
+            <ButtonLoader /> Checking…
+          </>
+        ) : (
+          "Continue"
+        )}
       </button>
     </form>
   );

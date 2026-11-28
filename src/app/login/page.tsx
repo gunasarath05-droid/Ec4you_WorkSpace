@@ -16,7 +16,7 @@ export default async function LoginPage() {
       <div className="login-brand">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img className="login-logo" src="/brand/ec4you-logo.png" alt="EC4You Digital Marketing" width={1200} height={239} />
-        <span className="login-product">Workspace · Morning Meeting</span>
+        <span className="login-product">Workspace</span>
       </div>
       <section className="login-card" aria-labelledby="login-title">
         <div className="center">
