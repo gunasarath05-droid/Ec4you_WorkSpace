@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CLIENTS, TEAMS } from "@/lib/data";
+import { TEAMS } from "@/lib/data";
+import { getClients } from "@/lib/clients";
 import { allMembers } from "@/lib/members";
 import { listTasks } from "@/lib/store";
 import { dateKey, shiftDateKey } from "@/lib/time";
@@ -16,6 +17,7 @@ export default async function DashboardPage() {
   const [todays, yesterdays] = await Promise.all([listTasks({ dateKey: today }), listTasks({ dateKey: shiftDateKey(today, -1) })]);
 
   const MEMBERS = await allMembers();
+  const activeClients = (await getClients({ includeHidden: false })).length;
   const submittedMembers = new Set(todays.map((t) => t.memberId));
   const teamRows = TEAMS.map((t) => {
     const total = MEMBERS.filter((m) => m.teamId === t.id).length;
@@ -58,7 +60,7 @@ export default async function DashboardPage() {
         <div className="stat card">
           <span className="stat-label">Clients covered</span>
           <span className="stat-value">{clientsCovered}</span>
-          <span className="stat-note info">of {CLIENTS.length} clients</span>
+          <span className="stat-note info">of {activeClients} clients</span>
         </div>
       </div>
       <div className="split">

@@ -1,18 +1,31 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
-import { clientById, teamById } from "./data";
+import type { Filter } from "mongodb";
+import { getClient } from "./clients";
+import { teamById } from "./data";
+import { getDb, mongoEnabled } from "./db";
 import { memberById } from "./members";
+import { bumpRev, markDirty, newSheetState, scheduleSheetSync } from "./sheet-sync";
 import { appendRow, readTable, sheetsEnabled, updateRowById } from "./sheets";
 import { dateKey, formatDate, formatTime } from "./time";
 import type { Priority, Status, Task } from "./types";
 
 /**
- * Task storage. Server-only.
- * Uses the Google Sheet's "Tasks" tab when GOOGLE_SHEET_ID is set,
- * otherwise data/tasks.json (handy for local development).
- * In the Sheet, people can edit Status (and the text columns); the app picks it up within ~10 seconds.
+ * Task storage. Server-only. Storage, in order of preference:
+ *  1. MongoDB (MONGODB_URI) – main store; changes are copied to the Sheet in the background
+ *     (see sheet-sync.ts). Edits made by hand in the Sheet are not read back.
+ *  2. Google Sheet "Tasks" tab (GOOGLE_SCRIPT_URL only, no MongoDB) – edits in the Sheet show in the app.
+ *  3. data/tasks.json (local development)
  */
+const mode = () => (mongoEnabled() ? "mongo" : sheetsEnabled() ? "sheet" : "file");
+
+async function tasksCollection() {
+  return (await getDb()).collection<Task & { updatedAt?: string }>("tasks");
+}
+const PROJECTION = { projection: { _id: 0, sheet: 0, updatedAt: 0, deleted: 0 } };
+/** Tasks deleted by an admin stay in MongoDB until their Sheet row is gone too (see sheet-sync). */
+const LIVE = { deleted: { $ne: true } };
 
 const TAB = "Tasks";
 const H = {
@@ -97,9 +110,17 @@ function fileWrite(change: (all: Task[]) => void): Promise<void> {
 
 /* ---------- public API ---------- */
 
-const readAll = (): Promise<Task[]> => (sheetsEnabled() ? sheetTasks() : fileTasks());
+const readAll = (): Promise<Task[]> => (mode() === "sheet" ? sheetTasks() : fileTasks());
 
 export async function listTasks(filter: { dateKey?: string; from?: string; to?: string; memberId?: string; teamId?: string } = {}) {
+  if (mode() === "mongo") {
+    const q: Filter<Task> = { ...LIVE };
+    if (filter.dateKey) q.dateKey = filter.dateKey;
+    else if (filter.from || filter.to) q.dateKey = { ...(filter.from && { $gte: filter.from }), ...(filter.to && { $lte: filter.to }) };
+    if (filter.memberId) q.memberId = filter.memberId;
+    if (filter.teamId) q.teamId = filter.teamId;
+    return (await tasksCollection()).find(q, PROJECTION).sort({ createdAt: -1 }).toArray() as Promise<Task[]>;
+  }
   const all = await readAll();
   return all
     .filter((t) => !filter.dateKey || t.dateKey === filter.dateKey)
@@ -111,6 +132,7 @@ export async function listTasks(filter: { dateKey?: string; from?: string; to?: 
 }
 
 export async function getTask(id: string): Promise<Task | null> {
+  if (mode() === "mongo") return ((await (await tasksCollection()).findOne({ id, ...LIVE }, PROJECTION)) as Task | null) ?? null;
   return (await readAll()).find((t) => t.id === id) ?? null;
 }
 
@@ -126,7 +148,13 @@ export async function addTask(input: NewTask): Promise<Task> {
     createdAt: now.toISOString(),
   };
 
-  if (sheetsEnabled()) {
+  if (mode() === "mongo") {
+    await (await tasksCollection()).insertOne({ ...task, updatedAt: task.createdAt, sheet: newSheetState } as never);
+    scheduleSheetSync();
+    return task;
+  }
+
+  if (mode() === "sheet") {
     const member = await memberById(task.memberId);
     await appendRow(TAB, HEADERS, {
       [H.id]: task.id,
@@ -137,7 +165,7 @@ export async function addTask(input: NewTask): Promise<Task> {
       [H.teamId]: task.teamId,
       [H.team]: teamById(task.teamId)?.name ?? "",
       [H.clientId]: task.clientId,
-      [H.client]: clientById(task.clientId)?.name ?? "",
+      [H.client]: (await getClient(task.clientId))?.name ?? "",
       [H.title]: task.title,
       [H.details]: task.details,
       [H.workType]: task.workType,
@@ -154,7 +182,15 @@ export async function addTask(input: NewTask): Promise<Task> {
 
 /** Change a task's status. Returns false if the task doesn't exist. */
 export async function updateTaskStatus(id: string, status: Status): Promise<boolean> {
-  if (sheetsEnabled()) {
+  if (mode() === "mongo") {
+    const res = await (await tasksCollection()).updateOne({ id, ...LIVE }, {
+      $set: { status, updatedAt: new Date().toISOString(), ...markDirty },
+      $inc: bumpRev,
+    } as never);
+    if (res.matchedCount) scheduleSheetSync();
+    return res.matchedCount > 0;
+  }
+  if (mode() === "sheet") {
     // The script finds the row by ID at write time, so sorting the Sheet in between is safe.
     return updateRowById(TAB, HEADERS, id, { [H.status]: status, [H.updatedAt]: new Date().toISOString() });
   }
@@ -167,4 +203,35 @@ export async function updateTaskStatus(id: string, status: Status): Promise<bool
     }
   });
   return found;
+}
+
+/* ---------- admin (MongoDB only) ---------- */
+
+export type TaskEdit = Pick<Task, "title" | "details" | "clientId" | "workType" | "priority" | "status">;
+
+/** Admin edit of any task. Returns false if the task doesn't exist. */
+export async function updateTask(id: string, edit: TaskEdit): Promise<boolean> {
+  const res = await (await tasksCollection()).updateOne({ id, ...LIVE }, {
+    $set: { ...edit, updatedAt: new Date().toISOString(), ...markDirty },
+    $inc: bumpRev,
+  } as never);
+  if (res.matchedCount) scheduleSheetSync();
+  return res.matchedCount > 0;
+}
+
+/** Admin delete. With a Sheet, the row is removed there first, then the record (see sheet-sync). */
+export async function deleteTask(id: string): Promise<boolean> {
+  const col = await tasksCollection();
+  if (!sheetsEnabled()) return (await col.deleteOne({ id, ...LIVE })).deletedCount > 0;
+  const res = await col.updateOne({ id, ...LIVE }, { $set: { deleted: true, ...markDirty }, $inc: bumpRev } as never);
+  if (res.matchedCount) scheduleSheetSync();
+  return res.matchedCount > 0;
+}
+
+/** Number of (non-deleted) tasks per member or per client, for the Admin panel. */
+export async function taskCounts(field: "memberId" | "clientId"): Promise<Map<string, number>> {
+  const rows = await (await tasksCollection())
+    .aggregate<{ _id: string; n: number }>([{ $match: LIVE }, { $group: { _id: `$${field}`, n: { $sum: 1 } } }])
+    .toArray();
+  return new Map(rows.map((r) => [r._id, r.n]));
 }

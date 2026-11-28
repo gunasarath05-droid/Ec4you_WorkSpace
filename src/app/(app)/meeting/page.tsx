@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getCurrentMember } from "@/lib/auth";
-import { CLIENTS, teamById } from "@/lib/data";
+import { teamById } from "@/lib/data";
+import { getClients } from "@/lib/clients";
 import { redirect } from "next/navigation";
 import { listTasks } from "@/lib/store";
 import { dateKey } from "@/lib/time";
@@ -16,12 +17,13 @@ export default async function MeetingPage() {
 
   if (!me) redirect("/login");
   const team = teamById(me.teamId)!;
+  const clients = await getClients({ includeHidden: false });
 
   return (
     <>
       <PageHeader title="Morning Meeting" status={`Morning meeting is live · ${today.length} updates so far`} />
       <div className="split">
-        <MeetingFlow member={me} team={team} clients={CLIENTS} />
+        <MeetingFlow member={me} team={team} clients={clients} />
         <Timeline tasks={today} />
       </div>
     </>

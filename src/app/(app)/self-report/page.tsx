@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { clientById, teamById } from "@/lib/data";
+import { teamById } from "@/lib/data";
+import { clientMap } from "@/lib/clients";
 import { getCurrentMember } from "@/lib/auth";
 import { listTasks } from "@/lib/store";
 import { dateKey, formatDate, formatTime, shiftDateKey } from "@/lib/time";
@@ -28,6 +29,7 @@ export default async function SelfReportPage({ searchParams }: { searchParams: S
 
   const to = dateKey();
   const from = shiftDateKey(to, -(PERIODS[period].days - 1));
+  const clientsById = await clientMap();
   const all = await listTasks({ memberId: me.id, from, to });
   const rows = status === "All" ? all : all.filter((t) => t.status === status);
 
@@ -109,7 +111,7 @@ export default async function SelfReportPage({ searchParams }: { searchParams: S
                     id: t.id,
                     title: t.title,
                     details: t.details,
-                    client: clientById(t.clientId)?.name ?? "—",
+                    client: clientsById.get(t.clientId)?.name ?? "—",
                     date: formatDate(t.dateKey),
                     time: formatTime(t.createdAt),
                     workType: t.workType,

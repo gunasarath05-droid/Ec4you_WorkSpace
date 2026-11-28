@@ -9,5 +9,7 @@ export const SESSION_COOKIE = "ec4u_member";
  */
 export async function getCurrentMember() {
   const id = (await cookies()).get(SESSION_COOKIE)?.value;
-  return id ? ((await memberById(id)) ?? null) : null;
+  if (!id) return null;
+  const member = await memberById(id);
+  return member && !member.blocked ? member : null; // blocked by an admin: treated as signed out
 }

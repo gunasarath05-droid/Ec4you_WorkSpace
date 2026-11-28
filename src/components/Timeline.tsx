@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { clientById, teamById } from "@/lib/data";
+import { teamById } from "@/lib/data";
+import { clientMap } from "@/lib/clients";
 import { allMembers } from "@/lib/members";
 import { formatTime } from "@/lib/time";
 import type { Task } from "@/lib/types";
@@ -8,6 +9,7 @@ import { Avatar } from "./Avatar";
 export async function Timeline({ tasks, limit = 50 }: { tasks: Task[]; limit?: number }) {
   const items = tasks.slice(0, limit);
   const members = new Map((await allMembers()).map((m) => [m.id, m]));
+  const clients = await clientMap();
   return (
     <aside className="timeline" aria-label="Today’s timeline">
       <h2 className="h-light h-sm">Today’s Timeline</h2>
@@ -24,7 +26,7 @@ export async function Timeline({ tasks, limit = 50 }: { tasks: Task[]; limit?: n
                 <div className="grow min0">
                   <div className="ti-title">{m?.name ?? "Unknown"} submitted</div>
                   <div className="ti-meta">
-                    {clientById(t.clientId)?.name} · {formatTime(t.createdAt)}
+                    {clients.get(t.clientId)?.name} · {formatTime(t.createdAt)}
                   </div>
                 </div>
               </li>

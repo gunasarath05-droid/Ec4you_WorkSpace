@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentMember } from "@/lib/auth";
 import { teamById } from "@/lib/data";
 import { Sidebar } from "@/components/Sidebar";
+import { isAdminEmail } from "@/lib/admin";
 import { LiveClock } from "@/components/LiveClock";
 import { Avatar } from "@/components/Avatar";
 
@@ -25,7 +26,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       <div className="frame">
-        <Sidebar user={{ name: me.name, teamName: team.name, color: team.color }} />
+        <Sidebar user={{ name: me.name, teamName: team.name, color: team.color }} isAdmin={isAdminEmail(me.email)} />
         <main className="content">{children}</main>
       </div>
     </div>

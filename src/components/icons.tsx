@@ -81,3 +81,9 @@ export const IconInstagram = (p: P) => (
     <circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" />
   </Base>
 );
+export const IconShield = (p: P) => (
+  <Base {...p}>
+    <path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z" />
+    <path d="M9 12l2 2 4-4" />
+  </Base>
+);

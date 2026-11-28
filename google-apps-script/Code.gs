@@ -27,6 +27,7 @@ function doPost(e) {
     try {
       if (body.action === "append") return reply({ ok: true, appended: append(sheet, body.record || {}) });
       if (body.action === "updateById") return reply({ ok: true, updated: updateById(sheet, String(body.id || ""), body.record || {}) });
+      if (body.action === "deleteById") return reply({ ok: true, deleted: deleteById(sheet, String(body.id || "")) });
       return reply({ ok: false, error: "unknown action" });
     } finally {
       lock.releaseLock();
@@ -81,6 +82,26 @@ function append(sheet, record) {
   const row = headers.map(function (h) { return asText(record[h]); });
   const range = sheet.getRange(sheet.getLastRow() + 1, 1, 1, headers.length);
   range.setNumberFormat("@").setRichTextValues([row]);
+  return true;
+}
+
+/** Row number (2-based) whose "ID" column equals id, or -1. */
+function findRow(sheet, id) {
+  if (!id) return -1;
+  const headers = headerRow(sheet);
+  const idCol = headers.indexOf("ID");
+  const lastRow = sheet.getLastRow();
+  if (idCol === -1 || lastRow < 2) return -1;
+  const ids = sheet.getRange(2, idCol + 1, lastRow - 1, 1).getDisplayValues();
+  for (let i = 0; i < ids.length; i++) if (ids[i][0] === id) return i + 2;
+  return -1;
+}
+
+/** Remove the row whose "ID" column equals id. */
+function deleteById(sheet, id) {
+  const row = findRow(sheet, id);
+  if (row === -1) return false;
+  sheet.deleteRow(row);
   return true;
 }
 

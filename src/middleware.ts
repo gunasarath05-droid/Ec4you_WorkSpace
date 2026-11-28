@@ -6,9 +6,8 @@ export function middleware(req: NextRequest) {
   const signedIn = Boolean(req.cookies.get(SESSION_COOKIE)?.value);
   const { pathname } = req.nextUrl;
 
-  if (pathname === "/login" && signedIn) {
-    return NextResponse.redirect(new URL("/meeting", req.url));
-  }
+  // /login itself decides whether the session is still valid (a member may have been blocked or
+  // removed), so a stale cookie can't bounce between /login and /meeting forever.
   if (pathname !== "/login" && !signedIn) {
     return NextResponse.redirect(new URL("/login", req.url));
   }
@@ -16,5 +15,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/login", "/meeting/:path*", "/dashboard/:path*", "/team-tasks/:path*", "/self-report/:path*"],
+  matcher: ["/", "/login", "/meeting/:path*", "/dashboard/:path*", "/team-tasks/:path*", "/self-report/:path*", "/admin/:path*"],
 };

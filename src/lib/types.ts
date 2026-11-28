@@ -15,6 +15,8 @@ export interface Member {
   role: string;
   teamId: string;
   email: string;
+  /** Blocked by an admin: can't sign in. */
+  blocked?: boolean;
 }
 
 export interface Client {
@@ -22,6 +24,8 @@ export interface Client {
   name: string;
   /** Website or Instagram page; omitted for clients without one yet. */
   link?: string;
+  /** Hidden by an admin: not offered in the Morning Meeting picker (old tasks still show it). */
+  hidden?: boolean;
 }
 
 export interface Task {

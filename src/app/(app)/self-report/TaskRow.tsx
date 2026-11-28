@@ -26,16 +26,21 @@ export type TaskView = {
  */
 export function TaskRow({ task }: { task: TaskView }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [status, setStatus] = useState<Status>(task.status);
+  // `current` is what the row shows: the server's value, or the one just saved (before the page refreshes).
+  const [current, setCurrent] = useState<Status>(task.status);
+  const [status, setStatus] = useState<Status>(task.status); // picked in the popup
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
   const titleId = useId();
 
   // Keep in sync when the server sends a fresh status (after save or a refresh).
-  useEffect(() => setStatus(task.status), [task.status]);
+  useEffect(() => {
+    setCurrent(task.status);
+    setStatus(task.status);
+  }, [task.status]);
 
   function open() {
-    setStatus(task.status);
+    setStatus(current);
     setError("");
     ref.current?.showModal();
   }
@@ -46,10 +51,11 @@ export function TaskRow({ task }: { task: TaskView }) {
 
   function save(e: React.FormEvent) {
     e.preventDefault();
-    if (status === task.status) return close();
+    if (status === current) return close();
     startTransition(async () => {
       const res = await setTaskStatus(task.id, status);
       if (!res.ok) return setError(res.error);
+      setCurrent(res.status);
       close();
     });
   }
@@ -68,8 +74,8 @@ export function TaskRow({ task }: { task: TaskView }) {
       </td>
       <td>{task.workType}</td>
       <td>
-        <button type="button" className="status-btn" onClick={open} aria-haspopup="dialog" aria-label={`Status: ${task.status}. Change status of ${task.title}`}>
-          <StatusPill status={task.status} />
+        <button type="button" className="status-btn" onClick={open} aria-haspopup="dialog" aria-label={`Status: ${current}. Change status of ${task.title}`}>
+          <StatusPill status={current} />
         </button>
       <dialog
         ref={ref}
@@ -136,7 +142,7 @@ export function TaskRow({ task }: { task: TaskView }) {
             <button type="button" className="btn btn-secondary" onClick={close}>
               Cancel
             </button>
-            <button type="submit" className="btn" disabled={pending || status === task.status}>
+            <button type="submit" className="btn" disabled={pending || status === current}>
               {pending ? "Saving…" : "Save status"}
             </button>
           </div>

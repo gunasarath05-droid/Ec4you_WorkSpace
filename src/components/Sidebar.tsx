@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/actions";
 import { Avatar } from "./Avatar";
-import { IconBell, IconGrid, IconLogout, IconPlus, IconReport, IconSearch, IconSun, IconUsers } from "./icons";
+import { IconBell, IconGrid, IconLogout, IconPlus, IconReport, IconSearch, IconShield, IconSun, IconUsers } from "./icons";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", Icon: IconGrid },
@@ -13,7 +13,7 @@ const NAV = [
   { href: "/self-report", label: "Self Task Report", Icon: IconReport },
 ];
 
-export function Sidebar({ user }: { user: { name: string; teamName: string; color: string } }) {
+export function Sidebar({ user, isAdmin = false }: { user: { name: string; teamName: string; color: string }; isAdmin?: boolean }) {
   const pathname = usePathname();
   return (
     <nav className="sidebar" aria-label="Main">
@@ -35,6 +35,12 @@ export function Sidebar({ user }: { user: { name: string; teamName: string; colo
           </Link>
         );
       })}
+      {isAdmin ? (
+        <Link href="/admin" className={pathname.startsWith("/admin") ? "nav-item active" : "nav-item"} aria-current={pathname.startsWith("/admin") ? "page" : undefined}>
+          <IconShield />
+          Admin
+        </Link>
+      ) : null}
       <hr className="divider" />
       <Link href="/meeting" className="nav-item">
         <IconPlus />

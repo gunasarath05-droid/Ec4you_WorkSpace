@@ -15,7 +15,10 @@ export const TEAMS: Team[] = [
 
 const c = (id: string, name: string, link?: string): Client => ({ id, name, link });
 
-/** Clients in any order; the exported CLIENTS list is sorted A–Z. Add new ones anywhere. */
+/**
+ * Starting client list. With MongoDB, these seed the "clients" collection once and are then
+ * managed in the Admin panel (lib/clients.ts). Without MongoDB this list is used as is.
+ */
 const CLIENT_LIST: Client[] = [
   c("relux", "Relux", "https://reluxelectric.com/"),
   c("svj", "SVJ", "https://www.srivishaljewellers.in/"),
@@ -38,17 +41,21 @@ const CLIENT_LIST: Client[] = [
 ];
 
 /** Internal work isn't a client, so it always sits at the end of the list. */
-const INTERNAL = c("ec4you", "EC4You (Internal)");
+export const INTERNAL_CLIENT_ID = "ec4you";
+const INTERNAL = c(INTERNAL_CLIENT_ID, "EC4You (Internal)");
 
-/** Clients shown in the Morning Meeting picker: A–Z by name (case-insensitive), then internal work. */
-export const CLIENTS: Client[] = [
-  ...[...CLIENT_LIST].sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" })),
-  INTERNAL,
-];
+/** A–Z by name (case-insensitive), internal work last. */
+export function sortClients(list: Client[]): Client[] {
+  return [...list].sort((a, b) =>
+    a.id === INTERNAL_CLIENT_ID ? 1 : b.id === INTERNAL_CLIENT_ID ? -1 : a.name.localeCompare(b.name, "en", { sensitivity: "base" }),
+  );
+}
+
+export const SEED_CLIENTS: Client[] = sortClients([...CLIENT_LIST, INTERNAL]);
 
 /** What to show under a client's name: website domain, Instagram handle, or a note. */
 export function clientSubtitle(client: Client): { kind: "website" | "instagram" | "none"; label: string } {
-  if (!client.link) return { kind: "none", label: client.id === "ec4you" ? "Internal work" : "New client" };
+  if (!client.link) return { kind: "none", label: client.id === INTERNAL_CLIENT_ID ? "Internal work" : "New client" };
   try {
     const url = new URL(client.link);
     const host = url.hostname.replace(/^www\./, "");
@@ -60,7 +67,6 @@ export function clientSubtitle(client: Client): { kind: "website" | "instagram" 
 }
 
 export const teamById = (id: string) => TEAMS.find((t) => t.id === id);
-export const clientById = (id: string) => CLIENTS.find((x) => x.id === id);
 
 export const initials = (name: string) => {
   const words = name.replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean);

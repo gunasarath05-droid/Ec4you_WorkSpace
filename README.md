@@ -16,6 +16,35 @@ Sign in with your `@ec4you.in` email. The first time, you enter your name and te
 (saved to `data/members.json`); after that the email alone signs you in, and the meeting flow
 skips straight to Client & Task with your team and name already set.
 
+## Storage: MongoDB + Google Sheet copy
+
+With `MONGODB_URI` set, **MongoDB is the main store** (reads/writes take ~20–100 ms). Every new
+member, task and status change is then copied to the Google Sheet **in the background**, after the
+response is sent, so nobody waits for Google. Only the columns listed in `TASK_COLUMNS` /
+`MEMBER_COLUMNS` in [`src/lib/sheet-sync.ts`](src/lib/sheet-sync.ts) go to the Sheet.
+
+- The copy is **one-way**: edits typed into the Sheet are not read back. Change data in the app.
+- If the Sheet is unreachable, records stay marked as pending in MongoDB and are sent after the next save.
+- Setup: create a free MongoDB Atlas cluster (pick the region closest to your Vercel functions,
+  e.g. Mumbai `ap-south-1` with Vercel region `bom1`), allow network access from `0.0.0.0/0`,
+  and put the connection string in `MONGODB_URI` (in `.env.local` and in Vercel → Settings →
+  Environment Variables).
+- Moving from Sheet-only storage: `node scripts/migrate-sheet-to-mongo.mjs` (dry run), then
+  `--write`. It skips anything already in MongoDB, so it is safe to run again.
+
+## Admin panel
+
+`/admin` (shown in the sidebar for admins only) lets admins edit or delete any task, rename members,
+change their team, block/unblock them, and add, edit, hide or delete clients. It needs MongoDB.
+
+- `ADMIN_EMAILS`: comma-separated emails allowed in. Everyone else gets a 404.
+- `ADMIN_PASSWORD`: asked once per browser (unlock lasts 12 hours). Sign-in is email-only, so this
+  password is what actually protects the panel; keep it long and private.
+- Members with tasks and clients used by tasks can't be deleted (history would lose names);
+  block or hide them instead.
+- Deleting a task removes its Sheet row too. That needs the latest `google-apps-script/Code.gs`
+  deployed as a new version; with an older script the row is marked `Deleted` instead.
+
 ## Store data in Google Sheets
 
 Members and tasks are saved in a Google Sheet (tabs **Members** and **Tasks**) through a small

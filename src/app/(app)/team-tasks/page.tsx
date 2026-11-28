@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TEAMS, clientById, teamById } from "@/lib/data";
+import { TEAMS, teamById } from "@/lib/data";
+import { clientMap } from "@/lib/clients";
 import { allMembers } from "@/lib/members";
 import { listTasks } from "@/lib/store";
 import { dateKey, formatDate, formatTime } from "@/lib/time";
@@ -21,9 +22,10 @@ export default async function TeamTasksPage({ searchParams }: { searchParams: SP
   const q = (sp.q ?? "").trim().toLowerCase();
 
   const memberById = new Map((await allMembers()).map((m) => [m.id, m]));
+  const clients = await clientMap();
   const tasks = (await listTasks({ dateKey: day, teamId: team?.id })).filter((t) => {
     if (!q) return true;
-    const hay = [t.title, t.details, memberById.get(t.memberId)?.name, clientById(t.clientId)?.name].join(" ").toLowerCase();
+    const hay = [t.title, t.details, memberById.get(t.memberId)?.name, clients.get(t.clientId)?.name].join(" ").toLowerCase();
     return hay.includes(q);
   });
 
@@ -99,7 +101,7 @@ export default async function TeamTasksPage({ searchParams }: { searchParams: SP
                       </span>
                     </td>
                     <td>{tm?.name}</td>
-                    <td>{clientById(t.clientId)?.name}</td>
+                    <td>{clients.get(t.clientId)?.name}</td>
                     <td>
                       <div className="cell-title">{t.title}</div>
                     </td>

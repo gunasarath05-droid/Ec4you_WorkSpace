@@ -3,7 +3,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { clientById, teamById } from "@/lib/data";
+import { teamById } from "@/lib/data";
+import { getClient } from "@/lib/clients";
 import { memberByEmail, normaliseEmail, registerMember } from "@/lib/members";
 import { addTask, getTask, listTasks, updateTaskStatus } from "@/lib/store";
 import { SESSION_COOKIE, getCurrentMember } from "@/lib/auth";
@@ -55,6 +56,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
       if (!teamById(teamId)) return { ...back, error: "Pick your team." };
       member = await registerMember({ email, name, teamId });
     }
+    if (member.blocked) return { step: "email", email, error: "This account has been blocked. Contact your Admin team." };
   } catch (err) {
     return { ...back, error: storageFailed(err) };
   }
@@ -97,8 +99,8 @@ async function submitTaskUnsafe(input: SubmitInput): Promise<SubmitResult> {
   const member = await getCurrentMember();
   if (!member) return { ok: false, error: "Your session ended. Sign in again to submit." };
 
-  const client = clientById(input.clientId);
-  if (!client) return { ok: false, error: "Pick a client before submitting." };
+  const client = await getClient(input.clientId);
+  if (!client || client.hidden) return { ok: false, error: "Pick a client before submitting." };
 
   const title = input.title.trim();
   const details = input.details.trim();

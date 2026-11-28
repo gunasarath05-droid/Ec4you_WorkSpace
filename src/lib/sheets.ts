@@ -152,6 +152,29 @@ export async function appendRow(tab: string, headers: string[], record: Record<s
   }
 }
 
+/**
+ * Delete the row whose "ID" column equals id. Returns false if there was no such row.
+ * Throws OutdatedScriptError if the deployed Code.gs predates the deleteById action.
+ */
+export async function deleteRowById(tab: string, headers: string[], id: string): Promise<boolean> {
+  try {
+    const { deleted } = (await call({ action: "deleteById", tab, headers, id })) as { deleted?: boolean };
+    const e = entry(tab, headers);
+    e.writes++;
+    e.fetchedAt = 0; // re-read on next use
+    return Boolean(deleted);
+  } catch (err) {
+    if ((err as Error).message.includes("unknown action")) throw new OutdatedScriptError();
+    throw err;
+  }
+}
+
+export class OutdatedScriptError extends Error {
+  constructor() {
+    super("The deployed Apps Script can't delete rows yet. Update Code.gs and deploy a new version.");
+  }
+}
+
 /** Overwrite some columns of the row whose "ID" column equals id. Returns false if no such row. */
 export async function updateRowById(tab: string, headers: string[], id: string, record: Record<string, string>): Promise<boolean> {
   const { updated } = await call({ action: "updateById", tab, headers, id, record });

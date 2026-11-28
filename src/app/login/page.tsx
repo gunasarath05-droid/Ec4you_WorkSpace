@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getCurrentMember } from "@/lib/auth";
 import { TEAMS } from "@/lib/data";
 import { EMAIL_DOMAIN } from "@/lib/members";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Sign in – Workspace EC4U" };
 
-export default function LoginPage() {
+export const dynamic = "force-dynamic";
+
+export default async function LoginPage() {
+  if (await getCurrentMember()) redirect("/meeting");
   return (
     <main className="login-bg">
       <div className="login-brand">
