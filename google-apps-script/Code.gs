@@ -144,3 +144,11 @@ function updateById(sheet, id, record) {
   }
   return false;
 }
+
+/**
+ * Run this once from the editor (select "authorizeMail" → Run) to give the script permission
+ * to send sign-in emails ("Send email as you"). Then deploy a new version.
+ */
+function authorizeMail() {
+  Logger.log("Emails left today: " + MailApp.getRemainingDailyQuota());
+}

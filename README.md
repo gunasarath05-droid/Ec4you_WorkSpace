@@ -41,6 +41,9 @@ With `AUTH_SECRET` set (plus MongoDB and the Apps Script), sign-in is **email + 
 2. Enter the code (10 minutes; 5 wrong tries and it's dead; a new code at most once a minute and
    5 times an hour). Known members are in; a new email fills in name + team once.
 
+After pasting a new `Code.gs`, run **`authorizeMail`** once from the Apps Script editor and allow
+"Send email as you"; otherwise codes can't be sent ("You do not have permission to call MailApp").
+
 The session cookie is signed with `AUTH_SECRET`, so it can't be edited to another member's id.
 Without `AUTH_SECRET` the app keeps the older email-only sign-in. Gmail allows about 100 Apps Script
 emails a day (Google Workspace about 1,500); with "Keep me signed in" people sign in about once a month.
