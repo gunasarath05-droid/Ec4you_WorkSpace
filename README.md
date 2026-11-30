@@ -32,6 +32,33 @@ response is sent, so nobody waits for Google. Only the columns listed in `TASK_C
 - Moving from Sheet-only storage: `node scripts/migrate-sheet-to-mongo.mjs` (dry run), then
   `--write`. It skips anything already in MongoDB, so it is safe to run again.
 
+## Sign-in
+
+With `AUTH_SECRET` set (plus MongoDB and the Apps Script), sign-in is **email + a 6-digit code**:
+
+1. Enter the work email → a code is emailed (from the Google account that deployed the Apps Script,
+   via `MailApp`; only to `@ec4you.in`, set by `MAIL_DOMAIN` in `Code.gs`).
+2. Enter the code (10 minutes; 5 wrong tries and it's dead; a new code at most once a minute and
+   5 times an hour). Known members are in; a new email fills in name + team once.
+
+The session cookie is signed with `AUTH_SECRET`, so it can't be edited to another member's id.
+Without `AUTH_SECRET` the app keeps the older email-only sign-in. Gmail allows about 100 Apps Script
+emails a day (Google Workspace about 1,500); with "Keep me signed in" people sign in about once a month.
+
+## Attendance
+
+`/attendance` shows each member's month, and `/admin` → **Attendance** shows everyone in a grid.
+Every day resolves to one status, in this order:
+
+1. **Week off**: every Sunday (Saturdays are working days)
+2. **Holiday**: dates the admin adds under Admin → **Holidays**
+3. **Set by Admin**: Present / Half day / Leave / Absent, with an optional note (click a day in the grid)
+4. **Leave / Half day**: applied by the member (no approval needed; up to 7 days back, 4 months ahead)
+5. **Present**: the member posted at least one task update that day (no late cut-off)
+6. **Not updated**: none of the above. Nothing is turned into leave automatically.
+
+Days before a member registered aren't counted. Needs MongoDB.
+
 ## Admin panel
 
 `/admin` (shown in the sidebar for admins only) lets admins edit or delete any task, rename members,

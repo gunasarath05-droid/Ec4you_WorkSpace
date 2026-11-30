@@ -195,3 +195,15 @@ export async function updateRowById(tab: string, headers: string[], id: string, 
   }
   return Boolean(updated);
 }
+
+/** Send an email from the Apps Script owner's Google account (MailApp). Only to the allowed domain. */
+export async function sendMail(mail: { to: string; subject: string; text: string; html: string }) {
+  try {
+    await call({ action: "sendMail", ...mail });
+  } catch (err) {
+    if ((err as Error).message.includes("unknown action")) {
+      throw new Error("The deployed Apps Script can't send email yet. Update Code.gs and deploy a new version.");
+    }
+    throw err;
+  }
+}

@@ -42,6 +42,15 @@ async function ensureIndexes(db: Db) {
     db.collection("tasks").createIndex({ memberId: 1, dateKey: -1 }),
     db.collection("tasks").createIndex({ clientId: 1 }),
     db.collection("clients").createIndex({ id: 1 }, { unique: true }),
+    db.collection("holidays").createIndex({ date: 1 }, { unique: true }),
+    db.collection("leaves").createIndex({ memberId: 1, date: 1 }, { unique: true }),
+    db.collection("leaves").createIndex({ date: 1 }),
+    db.collection("attendance_overrides").createIndex({ memberId: 1, date: 1 }, { unique: true }),
+    // Sign-in codes: one per email, removed by MongoDB once expired.
+    db.collection("otps").createIndex({ email: 1 }, { unique: true }),
+    db.collection("otps").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection("otp_sends").createIndex({ email: 1, at: -1 }),
+    db.collection("otp_sends").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     // Sheet sync: find records that still need to go to the Sheet.
     db.collection("members").createIndex({ "sheet.dirty": 1 }),
     db.collection("tasks").createIndex({ "sheet.dirty": 1 }),

@@ -4,13 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { logout } from "@/app/actions";
 import { Avatar } from "./Avatar";
-import { IconBell, IconGrid, IconLogout, IconPlus, IconReport, IconSearch, IconShield, IconSun, IconUsers } from "./icons";
+import { IconBell, IconCalendar, IconGrid, IconLogout, IconPlus, IconReport, IconSearch, IconShield, IconSun, IconUsers } from "./icons";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", Icon: IconGrid },
   { href: "/meeting", label: "Morning Meeting", Icon: IconSun },
   { href: "/team-tasks", label: "Team Tasks", Icon: IconUsers },
   { href: "/self-report", label: "Self Task Report", Icon: IconReport },
+  { href: "/attendance", label: "Attendance", Icon: IconCalendar },
 ];
 
 export function Sidebar({ user, isAdmin = false }: { user: { name: string; teamName: string; color: string }; isAdmin?: boolean }) {

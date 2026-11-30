@@ -87,3 +87,10 @@ export const IconShield = (p: P) => (
     <path d="M9 12l2 2 4-4" />
   </Base>
 );
+export const IconCalendar = (p: P) => (
+  <Base {...p}>
+    <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+    <path d="M8 3v4M16 3v4M3.5 10h17" />
+    <path d="M8 14h2M14 14h2M8 17.5h2" />
+  </Base>
+);

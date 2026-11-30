@@ -1,13 +1,15 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { teamById } from "@/lib/data";
 import { getClient } from "@/lib/clients";
 import { memberByEmail, normaliseEmail, registerMember } from "@/lib/members";
 import { addTask, getTask, listTasks, updateTaskStatus } from "@/lib/store";
-import { SESSION_COOKIE, getCurrentMember } from "@/lib/auth";
+import { endSession, getCurrentMember, startSession } from "@/lib/auth";
+import { checkCode, sendCode } from "@/lib/otp";
+import { otpEnabled, sign, verify } from "@/lib/session";
 import { dateKey } from "@/lib/time";
 import type { Priority, Status, Task } from "@/lib/types";
 
@@ -19,60 +21,103 @@ function storageFailed(err: unknown) {
 }
 
 export type LoginState = {
-  /** "email" = ask for email; "profile" = first sign-in, ask for name & team. */
-  step: "email" | "profile";
+  /** "email" → "code" (one-time code, when enabled) → "profile" (first sign-in only). */
+  step: "email" | "code" | "profile";
   email?: string;
   error?: string;
+  /** Shown on the code step, e.g. "We sent a code to …". */
+  notice?: string;
+  /** Seconds before "Send a new code" may be used again. */
+  resendIn?: number;
   /** Echo typed values back so a validation error doesn't wipe them. */
   name?: string;
   teamId?: string;
   remember?: boolean;
 };
 
+const VERIFIED_COOKIE = "ec4u_verified";
+const VERIFIED_MS = 15 * 60 * 1000; // time to fill in the profile after entering the code
+
 /**
- * Email-only sign-in. Known email → straight in. New @ec4you.in email → one-time
- * profile step (name + team), saved so next time the email alone is enough.
+ * Sign-in.
+ * With one-time codes on (AUTH_SECRET + MongoDB + Apps Script): email → 6-digit code by email →
+ * known member is in; new @ec4you.in email fills in name + team once.
+ * Without them: the original email-only flow.
  */
-export async function login(_prev: LoginState, formData: FormData): Promise<LoginState> {
+export async function login(prev: LoginState, formData: FormData): Promise<LoginState> {
+  const step = String(formData.get("step") ?? "email");
+  const remember = formData.get("remember") === "on";
   const rawEmail = String(formData.get("email") ?? "");
   const parsed = normaliseEmail(rawEmail);
-  const remember = formData.get("remember") === "on";
-  const isProfile = formData.get("step") === "profile";
-
-  if ("error" in parsed) return { step: "email", error: parsed.error, email: rawEmail.trim() };
+  if ("error" in parsed) return { step: "email", error: parsed.error, email: rawEmail.trim(), remember };
   const { email } = parsed;
+  const otp = otpEnabled();
 
-  const name = String(formData.get("name") ?? "").trim().replace(/\s+/g, " ");
-  const teamId = String(formData.get("teamId") ?? "");
-  const back = isProfile ? { step: "profile" as const, email, name, teamId, remember } : { step: "email" as const, email };
-
-  let member;
   try {
-    member = await memberByEmail(email);
-    if (!member && !isProfile) return { step: "profile", email, remember };
+    /* ---- 1. email entered ---- */
+    if (step === "email" || (step === "code" && formData.get("intent") === "resend")) {
+      const existing = await memberByEmail(email);
+      if (existing?.blocked) return { step: "email", email, error: BLOCKED };
+      if (!otp) return existing ? signIn(existing.id, remember) : { step: "profile", email, remember };
+      const sent = await sendCode(email);
+      if (!sent.ok) {
+        const back = step === "code" ? "code" : prev.step === "code" && prev.email === email ? "code" : "email";
+        return { step: back, email, remember, error: sent.error, resendIn: sent.retryInSec };
+      }
+      return { step: "code", email, remember, notice: `We sent a 6-digit code to ${email}. It works for 10 minutes.`, resendIn: 60 };
+    }
+
+    /* ---- 2. code entered ---- */
+    if (step === "code") {
+      if (!otp) return { step: "email", email, remember };
+      const checked = await checkCode(email, String(formData.get("code") ?? ""));
+      if (!checked.ok) return { step: "code", email, remember, error: checked.error };
+      const existing = await memberByEmail(email);
+      if (existing?.blocked) return { step: "email", email, error: BLOCKED };
+      if (existing) return signIn(existing.id, remember);
+      (await cookies()).set(VERIFIED_COOKIE, sign("verified", email, VERIFIED_MS), {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/login",
+        maxAge: VERIFIED_MS / 1000,
+      });
+      return { step: "profile", email, remember };
+    }
+
+    /* ---- 3. first sign-in: name + team ---- */
+    const name = String(formData.get("name") ?? "").trim().replace(/\s+/g, " ");
+    const teamId = String(formData.get("teamId") ?? "");
+    const back = { step: "profile" as const, email, name, teamId, remember };
+    // With codes on, only an email that just passed its code may register.
+    if (otp && verify("verified", (await cookies()).get(VERIFIED_COOKIE)?.value) !== email) {
+      return { step: "email", email, remember, error: "Please confirm your email with a sign-in code first." };
+    }
+    let member = await memberByEmail(email);
     if (!member) {
       if (name.length < 2) return { ...back, error: "Enter your full name." };
       if (name.length > 60) return { ...back, error: "Keep your name under 60 characters." };
       if (!teamById(teamId)) return { ...back, error: "Pick your team." };
       member = await registerMember({ email, name, teamId });
     }
-    if (member.blocked) return { step: "email", email, error: "This account has been blocked. Contact your Admin team." };
+    if (member.blocked) return { step: "email", email, error: BLOCKED };
+    (await cookies()).delete({ name: VERIFIED_COOKIE, path: "/login" });
+    return signIn(member.id, remember);
   } catch (err) {
-    return { ...back, error: storageFailed(err) };
+    unstable_rethrow(err); // signIn() redirects by throwing; let that through
+    return { step: step === "profile" ? "profile" : step === "code" ? "code" : "email", email, remember, error: storageFailed(err) };
   }
+}
 
-  (await cookies()).set(SESSION_COOKIE, member.id, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: remember ? 60 * 60 * 24 * 30 : undefined,
-  });
+const BLOCKED = "This account has been blocked. Contact your Admin team.";
+
+async function signIn(memberId: string, remember: boolean): Promise<never> {
+  await startSession(memberId, remember);
   redirect("/meeting");
 }
 
 export async function logout() {
-  (await cookies()).delete(SESSION_COOKIE);
+  await endSession();
   redirect("/login");
 }
 

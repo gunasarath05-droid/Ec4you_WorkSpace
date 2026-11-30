@@ -12,11 +12,16 @@
  */
 const SECRET = "CHANGE-ME-to-a-long-random-secret";
 
+/** Sign-in codes are only ever emailed to this domain, even if the secret leaks. */
+const MAIL_DOMAIN = "ec4you.in";
+
 function doPost(e) {
   try {
     const body = JSON.parse((e && e.postData && e.postData.contents) || "{}");
     if (!SECRET || SECRET.indexOf("CHANGE-ME") === 0) return reply({ ok: false, error: "Set SECRET in the Apps Script first." });
     if (body.secret !== SECRET) return reply({ ok: false, error: "unauthorized" });
+
+    if (body.action === "sendMail") return reply(sendMail(body));
 
     const sheet = ensureTab(String(body.tab || ""), body.headers || []);
     if (body.action === "read") return reply({ ok: true, values: sheet.getDataRange().getDisplayValues() });
@@ -35,6 +40,21 @@ function doPost(e) {
   } catch (err) {
     return reply({ ok: false, error: String((err && err.message) || err) });
   }
+}
+
+/** Sign-in code email, sent from the account that deployed this script. */
+function sendMail(body) {
+  const to = String(body.to || "").trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+$/.test(to) || to.split("@")[1] !== MAIL_DOMAIN) return { ok: false, error: "recipient not allowed" };
+  if (MailApp.getRemainingDailyQuota() < 1) return { ok: false, error: "daily email quota used up" };
+  MailApp.sendEmail({
+    to: to,
+    subject: String(body.subject || "").slice(0, 200),
+    body: String(body.text || ""),
+    htmlBody: String(body.html || ""),
+    name: "Workspace EC4U",
+  });
+  return { ok: true, quotaLeft: MailApp.getRemainingDailyQuota() };
 }
 
 /** Visiting the URL in a browser just confirms the deployment works. */

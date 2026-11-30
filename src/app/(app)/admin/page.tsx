@@ -11,15 +11,17 @@ import { dateKey, formatDate, formatTime, shiftDateKey } from "@/lib/time";
 import { PageHeader } from "@/components/PageHeader";
 import { IconSearch } from "@/components/icons";
 import { AddClientButton, AdminClientRow, AdminMemberRow, AdminTaskRow, LockButton, UnlockForm } from "./AdminUI";
+import { AddHolidayButton, AttendanceCell, DeleteHolidayButton } from "./AdminAttendance";
+import { attendance, getHolidays, isMonth, monthDays, shiftMonth, summarize, thisMonth, weekday } from "@/lib/attendance";
 
 export const metadata: Metadata = { title: "Admin – Workspace EC4U" };
 export const dynamic = "force-dynamic";
 
-const TABS = { tasks: "Tasks", members: "Members", clients: "Clients" } as const;
+const TABS = { tasks: "Tasks", members: "Members", clients: "Clients", attendance: "Attendance", holidays: "Holidays" } as const;
 type TabKey = keyof typeof TABS;
 const isDay = (v?: string) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
 
-type SP = Promise<{ tab?: string; from?: string; to?: string; team?: string; member?: string; q?: string }>;
+type SP = Promise<{ tab?: string; from?: string; to?: string; team?: string; member?: string; q?: string; month?: string }>;
 
 export default async function AdminPage({ searchParams }: { searchParams: SP }) {
   const admin = await getAdminState();
@@ -64,7 +66,17 @@ export default async function AdminPage({ searchParams }: { searchParams: SP }) 
             </Link>
           ))}
         </nav>
-        {tab === "tasks" ? <TasksTab sp={sp} /> : tab === "members" ? <MembersTab meId={admin.me.id} /> : <ClientsTab />}
+        {tab === "tasks" ? (
+          <TasksTab sp={sp} />
+        ) : tab === "members" ? (
+          <MembersTab meId={admin.me.id} />
+        ) : tab === "clients" ? (
+          <ClientsTab />
+        ) : tab === "attendance" ? (
+          <AttendanceTab sp={sp} />
+        ) : (
+          <HolidaysTab />
+        )}
       </section>
     </>
   );
@@ -253,6 +265,192 @@ async function ClientsTab() {
             {clients.map((c) => (
               <AdminClientRow key={c.id} client={{ id: c.id, name: c.name, link: c.link ?? "", hidden: Boolean(c.hidden), tasks: counts.get(c.id) ?? 0 }} />
             ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+/* ---------- Attendance ---------- */
+
+const monthLabel = (m: string) => new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${m}-01T00:00:00Z`));
+const DOW = ["S", "M", "T", "W", "T", "F", "S"];
+
+async function AttendanceTab({ sp }: { sp: Awaited<SP> }) {
+  const month = isMonth(sp.month) ? sp.month : thisMonth();
+  const days = monthDays(month);
+  const today = dateKey();
+  const team = sp.team ? teamById(sp.team) : undefined;
+  const members = (await allMembers()).filter((m) => !team || m.teamId === team.id);
+  const grid = await attendance(
+    members.map((m) => m.id),
+    days[0]!,
+    days[days.length - 1]!,
+  );
+  const link = (m: string, t = team?.id) => `/admin?tab=attendance&month=${m}${t ? `&team=${t}` : ""}`;
+
+  return (
+    <>
+      <div className="row-between wrap">
+        <div className="admin-filters">
+          <nav className="tabs" aria-label="Month">
+            <Link className="tab" href={link(shiftMonth(month, -1))} aria-label="Previous month">
+              ←
+            </Link>
+            <span className="tab active" aria-current="page">
+              {monthLabel(month)}
+            </span>
+            <Link className="tab" href={link(shiftMonth(month, 1))} aria-label="Next month">
+              →
+            </Link>
+          </nav>
+          <form action="/admin" className="admin-filters">
+            <input type="hidden" name="tab" value="attendance" />
+            <input type="hidden" name="month" value={month} />
+            <select name="team" defaultValue={team?.id ?? ""} className="input input-sm" aria-label="Team">
+              <option value="">All teams</option>
+              {TEAMS.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className="btn btn-secondary">
+              Show
+            </button>
+          </form>
+        </div>
+      </div>
+      <p className="muted small att-legend">
+        <span className="att-cell att-present">P</span> Present <span className="att-cell att-half">½</span> Half day <span className="att-cell att-leave">L</span> Leave{" "}
+        <span className="att-cell att-absent">A</span> Absent <span className="att-cell att-missing">–</span> Not updated <span className="att-cell att-holiday">H</span> Holiday ·
+        underlined = set by Admin · click a day to change it
+      </p>
+      <div className="table-wrap">
+        <table className="table att-table">
+          <thead>
+            <tr>
+              <th scope="col" className="att-name">
+                Member
+              </th>
+              <th scope="col" className="att-sum att-sum-head" title="Present">
+                P
+              </th>
+              <th scope="col" className="att-sum att-sum-head" title="Leave (half days count as ½)">
+                L
+              </th>
+              <th scope="col" className="att-sum att-sum-head" title="Not updated + Absent">
+                –
+              </th>
+              {days.map((d) => (
+                <th key={d} scope="col" className={`att-th ${d === today ? "att-th-today" : ""} ${weekday(d) === 0 ? "att-th-off" : ""}`}>
+                  <span className="att-dow">{DOW[weekday(d)]}</span>
+                  {Number(d.slice(8))}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {members.map((m) => {
+              const row = grid.get(m.id) ?? [];
+              const sum = summarize(row);
+              return (
+                <tr key={m.id}>
+                  <th scope="row" className="att-name">
+                    {m.name}
+                    <div className="small muted">{teamById(m.teamId)?.name}</div>
+                  </th>
+                  <td className="att-sum">{sum.Present}</td>
+                  <td className="att-sum">{sum.Leave + sum["Half day"] / 2}</td>
+                  <td className="att-sum">{sum["Not updated"] + sum.Absent}</td>
+                  {row.map((d) => (
+                    <AttendanceCell
+                      key={d.date}
+                      memberId={m.id}
+                      memberName={m.name}
+                      cell={{
+                        date: d.date,
+                        label: formatDate(d.date, true),
+                        status: d.status,
+                        detail: d.status === "Present" && d.source === "auto" && d.detail ? `first update ${formatTime(d.detail)}` : d.detail,
+                        source: d.source,
+                        future: d.date > today,
+                      }}
+                    />
+                  ))}
+                </tr>
+              );
+            })}
+            {members.length === 0 ? (
+              <tr>
+                <td colSpan={days.length + 4} className="empty">
+                  No members{team ? ` in ${team.name}` : ""} yet.
+                </td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+/* ---------- Holidays ---------- */
+
+async function HolidaysTab() {
+  const today = dateKey();
+  const year = Number(today.slice(0, 4));
+  const holidays = await getHolidays(`${year - 1}-01-01`, `${year + 1}-12-31`);
+  const upcoming = holidays.filter((h) => h.date >= today);
+  const past = holidays.filter((h) => h.date < today).reverse();
+  const rows = (list: typeof holidays) =>
+    list.map((h) => (
+      <tr key={h.date}>
+        <td className="nowrap">{formatDate(h.date, true)}</td>
+        <td className="cell-title">{h.name}</td>
+        <td>
+          <div className="row-actions">
+            <DeleteHolidayButton date={h.date} label={`${h.name} (${formatDate(h.date)})`} />
+          </div>
+        </td>
+      </tr>
+    ));
+  return (
+    <>
+      <div className="row-between wrap">
+        <p className="muted small">Holidays are off for everyone. Sundays are always a week off; Saturdays are working days.</p>
+        <AddHolidayButton min={`${year - 1}-01-01`} />
+      </div>
+      <div className="table-wrap">
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Holiday</th>
+              <th scope="col">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {upcoming.length ? (
+              rows(upcoming)
+            ) : (
+              <tr>
+                <td colSpan={3} className="empty">
+                  No upcoming holidays. Add the office holiday list with “Add holiday”.
+                </td>
+              </tr>
+            )}
+            {past.length ? (
+              <tr>
+                <th colSpan={3} scope="rowgroup" className="att-group">
+                  Past holidays
+                </th>
+              </tr>
+            ) : null}
+            {rows(past)}
           </tbody>
         </table>
       </div>

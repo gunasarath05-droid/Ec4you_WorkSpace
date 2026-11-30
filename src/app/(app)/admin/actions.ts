@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { lockAdmin, requireAdmin, unlockAdmin } from "@/lib/admin";
+import { addHoliday, deleteHoliday, setOverride, type OverrideStatus } from "@/lib/attendance";
 import { addClient, deleteClient, getClient, setClientHidden, updateClient } from "@/lib/clients";
 import { teamById } from "@/lib/data";
 import { deleteMember, memberById, setMemberBlocked, updateMember } from "@/lib/members";
@@ -104,4 +105,22 @@ export async function adminSetClientHidden(id: string, hidden: boolean): Promise
 
 export async function adminDeleteClient(id: string): Promise<Result> {
   return admin(() => deleteClient(id));
+}
+
+/* ---------- attendance ---------- */
+
+export async function adminAddHoliday(input: { date: string; name: string }): Promise<Result> {
+  return admin((meId) => addHoliday(input, meId));
+}
+
+export async function adminDeleteHoliday(date: string): Promise<Result> {
+  return admin(() => deleteHoliday(date));
+}
+
+/** Set a member's day by hand; status null puts it back to automatic. */
+export async function adminSetAttendance(memberId: string, date: string, status: OverrideStatus | null, note: string): Promise<Result> {
+  return admin(async (meId) => {
+    if (!(await memberById(memberId))) return { ok: false, error: "This member no longer exists. Refresh the page." };
+    return setOverride(memberId, date, status, note, meId);
+  });
 }
