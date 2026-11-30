@@ -944,3 +944,62 @@ p {
 .code-input { font-size: 22px; letter-spacing: 0.35em; font-variant-numeric: tabular-nums; text-align: center; }
 .center-btn { align-self: center; }
 .link-btn:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+
+/* ---------- sidebar badges ---------- */
+/* Label fills the row so the badge sits at the right (not .grow: that one is hidden on phones). */
+.nav-label { flex: 1; min-width: 0; }
+.nav-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: #f26b3a; color: #fff; font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; }
+
+/* ---------- notifications ---------- */
+.notif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
+.notif { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink-2); text-decoration: none; }
+a.notif:hover { border-color: #cbd5e1; }
+.notif-new { border-color: #fdd5c2; background: #fff8f4; }
+.notif-title { display: block; color: var(--ink); font-weight: 500; }
+.notif-kind { flex: none; font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: #f1f5f9; color: #334155; }
+.kind-reminder { background: #fef3c7; color: #92400e; }
+.kind-holiday { background: #ffedd5; color: #c2410c; }
+.kind-attendance_set { background: #ede9fe; color: #5b21b6; }
+.kind-task_deleted { background: #fee2e2; color: #991b1b; }
+
+/* ---------- carry-over ---------- */
+.carry { display: flex; flex-direction: column; gap: 10px; padding: 16px 20px; }
+.carry-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 168px; overflow-y: auto; }
+.carry-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; flex-wrap: wrap; }
+.carry-row .row-actions { flex: none; }
+.carry-done { background: #f0fdf4; border-color: #bbf7d0; }
+
+/* ---------- chat ---------- */
+.chat { display: flex; gap: 16px; min-height: 480px; }
+.chat-rooms { flex: 0 0 290px; padding: 10px; overflow-y: auto; min-height: 0; }
+.chat-rooms ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.chat-room { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px; color: var(--ink-2); text-decoration: none; min-width: 0; }
+.chat-room:hover { background: #f8fafc; }
+.chat-room.active { background: var(--blue-soft); }
+.chat-room-title { color: var(--ink); font-weight: 500; font-size: 14px; }
+.chat-thread { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
+.chat-head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.chat-back { display: none; }
+.chat-messages { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 4px 2px; }
+.msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 75%; }
+.msg-mine { align-self: flex-end; align-items: flex-end; }
+.msg-name { font-size: 12px; font-weight: 600; color: var(--muted); margin: 6px 0 2px 4px; }
+.msg-bubble { padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: #f1f5f9; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+.msg-mine .msg-bubble { background: var(--dark); color: #fff; border-radius: 16px 16px 4px 16px; }
+.msg-time { font-size: 10.5px; color: var(--muted); margin: 2px 6px 0; }
+.chat-compose { display: flex; gap: 8px; align-items: flex-end; }
+.chat-input { flex: 1; min-height: 46px; max-height: 140px; resize: vertical; padding-top: 12px; }
+.chat-hint { margin: 0; }
+
+@media (min-width: 900px) and (min-height: 560px) {
+  .content > .chat { flex: 1 1 0; min-height: 320px; }
+}
+@media (max-width: 720px) {
+  .chat { flex-direction: column; min-height: 0; }
+  .chat-rooms { flex: none; }
+  .chat-open .chat-rooms { display: none; }
+  .chat:not(.chat-open) .chat-thread { display: none; }
+  .chat-thread { min-height: 70vh; }
+  .chat-back { display: inline-block; }
+  .msg { max-width: 88%; }
+}

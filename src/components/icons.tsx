@@ -94,3 +94,9 @@ export const IconCalendar = (p: P) => (
     <path d="M8 14h2M14 14h2M8 17.5h2" />
   </Base>
 );
+export const IconChat = (p: P) => (
+  <Base {...p}>
+    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5v-8z" />
+    <path d="M8 8.5h8M8 11.5h5" />
+  </Base>
+);

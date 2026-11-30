@@ -51,6 +51,17 @@ async function ensureIndexes(db: Db) {
     db.collection("otps").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     db.collection("otp_sends").createIndex({ email: 1, at: -1 }),
     db.collection("otp_sends").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    // Bell notifications, kept 30 days.
+    db.collection("notifications").createIndex({ memberId: 1, createdAt: -1 }),
+    db.collection("notifications").createIndex({ createdAt: 1 }, { expireAfterSeconds: 30 * 24 * 60 * 60 }),
+    // Chat: messages deleted 20 hours after sending (expiresAt is set per message).
+    db.collection("chat_messages").createIndex({ room: 1, createdAt: -1 }),
+    db.collection("chat_messages").createIndex({ from: 1, createdAt: -1 }),
+    db.collection("chat_messages").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    db.collection("chat_reads").createIndex({ memberId: 1, room: 1 }, { unique: true }),
+    // Daily reminder: one per member per day, kept 60 days.
+    db.collection("reminders").createIndex({ date: 1, memberId: 1 }, { unique: true }),
+    db.collection("reminders").createIndex({ at: 1 }, { expireAfterSeconds: 60 * 24 * 60 * 60 }),
     // Sheet sync: find records that still need to go to the Sheet.
     db.collection("members").createIndex({ "sheet.dirty": 1 }),
     db.collection("tasks").createIndex({ "sheet.dirty": 1 }),

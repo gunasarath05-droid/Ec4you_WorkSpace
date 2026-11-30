@@ -6,11 +6,14 @@ import { revalidatePath } from "next/cache";
 import { teamById } from "@/lib/data";
 import { getClient } from "@/lib/clients";
 import { memberByEmail, normaliseEmail, registerMember } from "@/lib/members";
-import { addTask, getTask, listTasks, updateTaskStatus } from "@/lib/store";
+import { addTask, continueTask, getTask, listTasks, updateTaskStatus } from "@/lib/store";
 import { endSession, getCurrentMember, startSession } from "@/lib/auth";
 import { checkCode, sendCode } from "@/lib/otp";
 import { otpEnabled, sign, verify } from "@/lib/session";
 import { dateKey } from "@/lib/time";
+import { mongoEnabled } from "@/lib/db";
+import { markAllRead, unreadCount } from "@/lib/notifications";
+import { totalUnread } from "@/lib/chat";
 import type { Priority, Status, Task } from "@/lib/types";
 
 /** Shown when Google Sheets (or the local data file) can't be read or written. The real error goes to the server log. */
@@ -203,4 +206,46 @@ async function setTaskStatusUnsafe(taskId: string, status: Status): Promise<Stat
   revalidatePath("/dashboard");
   revalidatePath("/meeting");
   return { ok: true, status };
+}
+
+/* ---------- sidebar badges ---------- */
+
+export type Badges = { notifications: number; chat: number };
+
+/** Unread bell notifications and chat messages for the signed-in member (polled by the sidebar). */
+export async function getBadges(): Promise<Badges> {
+  const me = await getCurrentMember();
+  if (!me || !mongoEnabled()) return { notifications: 0, chat: 0 };
+  try {
+    const [notifications, chat] = await Promise.all([unreadCount(me.id), totalUnread(me)]);
+    return { notifications, chat };
+  } catch (err) {
+    console.error("[badges]", err);
+    return { notifications: 0, chat: 0 };
+  }
+}
+
+export async function markNotificationsRead() {
+  const me = await getCurrentMember();
+  if (!me || !mongoEnabled()) return;
+  await markAllRead(me.id);
+}
+
+/* ---------- carry-over ---------- */
+
+export async function continueTaskAction(taskId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const me = await getCurrentMember();
+  if (!me) return { ok: false, error: "Your session ended. Sign in again." };
+  try {
+    const res = await continueTask(me.id, taskId);
+    if (!res.ok) return res;
+    revalidatePath("/meeting");
+    revalidatePath("/dashboard");
+    revalidatePath("/team-tasks");
+    revalidatePath("/self-report");
+    revalidatePath("/attendance");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: storageFailed(err) };
+  }
 }

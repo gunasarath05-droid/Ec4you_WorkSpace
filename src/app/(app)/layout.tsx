@@ -3,6 +3,7 @@ import { getCurrentMember } from "@/lib/auth";
 import { teamById } from "@/lib/data";
 import { Sidebar } from "@/components/Sidebar";
 import { isAdminEmail } from "@/lib/admin";
+import { getBadges } from "@/app/actions";
 import { LiveClock } from "@/components/LiveClock";
 import { Avatar } from "@/components/Avatar";
 
@@ -10,6 +11,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const me = await getCurrentMember();
   if (!me) redirect("/login");
   const team = teamById(me.teamId)!;
+  const badges = await getBadges();
 
   return (
     <div className="app-bg">
@@ -26,7 +28,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </header>
       <div className="frame">
-        <Sidebar user={{ name: me.name, teamName: team.name, color: team.color }} isAdmin={isAdminEmail(me.email)} />
+        <Sidebar user={{ name: me.name, teamName: team.name, color: team.color }} isAdmin={isAdminEmail(me.email)} badges={badges} />
         <main className="content">{children}</main>
       </div>
     </div>

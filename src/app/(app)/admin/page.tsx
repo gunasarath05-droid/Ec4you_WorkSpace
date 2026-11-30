@@ -11,7 +11,7 @@ import { dateKey, formatDate, formatTime, shiftDateKey } from "@/lib/time";
 import { PageHeader } from "@/components/PageHeader";
 import { IconSearch } from "@/components/icons";
 import { AddClientButton, AdminClientRow, AdminMemberRow, AdminTaskRow, LockButton, UnlockForm } from "./AdminUI";
-import { AddHolidayButton, AttendanceCell, DeleteHolidayButton } from "./AdminAttendance";
+import { AddHolidayButton, AttendanceCell, DeleteHolidayButton, SendRemindersButton } from "./AdminAttendance";
 import { attendance, getHolidays, isMonth, monthDays, shiftMonth, summarize, thisMonth, weekday } from "@/lib/attendance";
 
 export const metadata: Metadata = { title: "Admin – Workspace EC4U" };
@@ -321,6 +321,7 @@ async function AttendanceTab({ sp }: { sp: Awaited<SP> }) {
             </button>
           </form>
         </div>
+        <SendRemindersButton />
       </div>
       <p className="muted small att-legend">
         <span className="att-cell att-present">P</span> Present <span className="att-cell att-half">½</span> Half day <span className="att-cell att-leave">L</span> Leave{" "}

@@ -23,7 +23,7 @@ const mode = () => (mongoEnabled() ? "mongo" : sheetsEnabled() ? "sheet" : "file
 async function tasksCollection() {
   return (await getDb()).collection<Task & { updatedAt?: string }>("tasks");
 }
-const PROJECTION = { projection: { _id: 0, sheet: 0, updatedAt: 0, deleted: 0 } };
+const PROJECTION = { projection: { _id: 0, sheet: 0, updatedAt: 0, deleted: 0, continuedTo: 0 } };
 /** Tasks deleted by an admin stay in MongoDB until their Sheet row is gone too (see sheet-sync). */
 const LIVE = { deleted: { $ne: true } };
 
@@ -234,4 +234,51 @@ export async function taskCounts(field: "memberId" | "clientId"): Promise<Map<st
     .aggregate<{ _id: string; n: number }>([{ $match: LIVE }, { $group: { _id: `$${field}`, n: { $sum: 1 } } }])
     .toArray();
   return new Map(rows.map((r) => [r._id, r.n]));
+}
+
+/* ---------- carry-over (MongoDB only) ---------- */
+
+/** Unfinished tasks from earlier days that haven't been continued yet, newest first. */
+export async function listUnfinished(memberId: string, limit = 20): Promise<Task[]> {
+  if (mode() !== "mongo") return [];
+  return (await tasksCollection())
+    .find({ memberId, dateKey: { $lt: dateKey() }, status: { $in: ["Pending", "In Progress"] }, continuedTo: { $exists: false }, ...LIVE }, PROJECTION)
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .toArray() as Promise<Task[]>;
+}
+
+export type ContinueResult = { ok: true; task: Task } | { ok: false; error: string };
+
+/**
+ * "Continue today": a new task for today with the same client, title and details (status kept:
+ * In Progress stays In Progress). The old one is marked continued so it leaves the list; it stays in history.
+ */
+export async function continueTask(memberId: string, taskId: string): Promise<ContinueResult> {
+  const col = await tasksCollection();
+  const placeholder = "pending";
+  // Claim first, so a double click can't make two copies.
+  const old = (await col.findOneAndUpdate(
+    { id: taskId, memberId, status: { $in: ["Pending", "In Progress"] }, continuedTo: { $exists: false }, ...LIVE },
+    { $set: { continuedTo: placeholder } } as never,
+    { projection: PROJECTION.projection },
+  )) as Task | null;
+  if (!old) return { ok: false, error: "This task was already continued or finished. Refresh the page." };
+  try {
+    const task = await addTask({
+      memberId,
+      teamId: old.teamId,
+      clientId: old.clientId,
+      title: old.title,
+      details: old.details,
+      workType: old.workType,
+      priority: old.priority,
+      status: old.status,
+    });
+    await col.updateOne({ id: taskId }, { $set: { continuedTo: task.id } } as never);
+    return { ok: true, task };
+  } catch (err) {
+    await col.updateOne({ id: taskId, continuedTo: placeholder } as never, { $unset: { continuedTo: "" } } as never);
+    throw err;
+  }
 }

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Dialog, ErrorText, useRun } from "@/components/Dialog";
 import type { DayStatus, OverrideStatus } from "@/lib/attendance";
 import { statusClass, statusShort } from "@/lib/attendance-style";
-import { adminAddHoliday, adminDeleteHoliday, adminSetAttendance } from "./actions";
+import { adminAddHoliday, adminDeleteHoliday, adminSendReminders, adminSetAttendance } from "./actions";
 
 const SETTABLE: OverrideStatus[] = ["Present", "Half day", "Leave", "Absent"];
 
@@ -155,6 +155,54 @@ export function DeleteHolidayButton({ date, label }: { date: string; label: stri
           <button type="button" className="btn btn-danger" disabled={pending} onClick={() => run(() => adminDeleteHoliday(date))}>
             {pending ? "Deleting…" : "Delete holiday"}
           </button>
+        </div>
+      </Dialog>
+    </>
+  );
+}
+
+/* ---------- reminders ---------- */
+
+/** Sends today's reminder now: only to members still "Not updated", at most once a day each. */
+export function SendRemindersButton() {
+  const [open, setOpen] = useState(false);
+  const [message, setMessage] = useState("");
+  const { pending, error, run } = useRun();
+  return (
+    <>
+      <button type="button" className="btn btn-secondary" onClick={() => { setMessage(""); setOpen(true); }}>
+        Send reminders now
+      </button>
+      <Dialog title="Send today's reminder?" open={open} onClose={() => setOpen(false)}>
+        <p className="muted">
+          Everyone whose day is still “Not updated” gets an email and a bell notification. People on leave, on a holiday, or already reminded today are skipped. It also runs by itself around 11 AM, Monday to Saturday.
+        </p>
+        {message ? (
+          <p className="first-time small" role="status">
+            {message}
+          </p>
+        ) : null}
+        <ErrorText error={error} />
+        <div className="dialog-foot">
+          <button type="button" className="btn btn-secondary" onClick={() => setOpen(false)}>
+            {message ? "Close" : "Cancel"}
+          </button>
+          {message ? null : (
+            <button
+              type="button"
+              className="btn"
+              disabled={pending}
+              onClick={() =>
+                run(async () => {
+                  const res = await adminSendReminders();
+                  if (res.ok) setMessage(res.message ?? "Done.");
+                  return res;
+                })
+              }
+            >
+              {pending ? "Sending…" : "Send reminders"}
+            </button>
+          )}
         </div>
       </Dialog>
     </>

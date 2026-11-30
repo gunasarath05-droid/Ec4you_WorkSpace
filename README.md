@@ -62,6 +62,19 @@ Every day resolves to one status, in this order:
 
 Days before a member registered aren't counted. Needs MongoDB.
 
+## Reminders, notifications, carry-over, chat
+
+- **Daily reminder**: Vercel Cron calls `/api/cron/reminder` Monday–Saturday at 05:30 UTC
+  (11:00 IST; on the free plan it may run any time within that hour). Members whose day is still
+  **Not updated** get an email (via the Apps Script) and a bell notification, at most once a day.
+  Needs `CRON_SECRET`. Admins can also press **Send reminders now** in Admin → Attendance.
+- **Notifications** (sidebar bell): reminders, an admin editing/deleting your task or setting your
+  attendance, new holidays, plus unread chat count. Kept 30 days.
+- **Carry-over**: Morning Meeting lists your Pending / In Progress tasks from earlier days.
+  **Continue today** copies one to today (counts as today's update); **Mark completed** closes it.
+- **Chat** (`/chat`): one room per team plus one-to-one messages. The page checks for new messages
+  every 3 seconds while open. Messages are deleted 20 hours after sending (MongoDB TTL).
+
 ## Admin panel
 
 `/admin` (shown in the sidebar for admins only) lets admins edit or delete any task, rename members,
