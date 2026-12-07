@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { Dialog, ErrorText, useRun } from "@/components/Dialog";
+import { Select } from "@/components/Select";
 import { StatusPill } from "@/components/StatusPill";
 import type { Client, Priority, Status, Team } from "@/lib/types";
 import {
@@ -134,6 +135,7 @@ function EditTask({ task, clients, onClose }: { task: AdminTask; clients: Client
   const [f, setF] = useState({ title: task.title, details: task.details, clientId: task.clientId, workType: task.workType, priority: task.priority, status: task.status });
   const { pending, error, run } = useRun(onClose);
   const set = <K extends keyof typeof f>(k: K) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
+  const pick = <K extends keyof typeof f>(k: K) => (v: string) => setF((x) => ({ ...x, [k]: v }));
   const workTypes = task.workTypes.includes(task.workType) ? task.workTypes : [task.workType, ...task.workTypes];
   return (
     <Dialog title="Edit task" open onClose={onClose}>
@@ -159,39 +161,20 @@ function EditTask({ task, clients, onClose }: { task: AdminTask; clients: Client
         </div>
         <div className="field">
           <label htmlFor={`t-client-${task.id}`}>Client</label>
-          <select id={`t-client-${task.id}`} className="input" value={f.clientId} onChange={set("clientId")}>
-            {clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-                {c.hidden ? " (hidden)" : ""}
-              </option>
-            ))}
-          </select>
+          <Select id={`t-client-${task.id}`} label="Client" value={f.clientId} options={clients.map((c) => ({ value: c.id, label: c.hidden ? `${c.name} (hidden)` : c.name }))} onChange={pick("clientId")} />
         </div>
         <div className="field-row">
           <div className="field">
             <label htmlFor={`t-wt-${task.id}`}>Work type</label>
-            <select id={`t-wt-${task.id}`} className="input" value={f.workType} onChange={set("workType")}>
-              {workTypes.map((w) => (
-                <option key={w}>{w}</option>
-              ))}
-            </select>
+            <Select id={`t-wt-${task.id}`} label="Work type" value={f.workType} options={workTypes.map((w) => ({ value: w, label: w }))} onChange={pick("workType")} />
           </div>
           <div className="field">
             <label htmlFor={`t-pr-${task.id}`}>Priority</label>
-            <select id={`t-pr-${task.id}`} className="input" value={f.priority} onChange={set("priority")}>
-              <option>High</option>
-              <option>Medium</option>
-              <option>Low</option>
-            </select>
+            <Select id={`t-pr-${task.id}`} label="Priority" value={f.priority} options={["High", "Medium", "Low"].map((v) => ({ value: v, label: v }))} onChange={pick("priority")} />
           </div>
           <div className="field">
             <label htmlFor={`t-st-${task.id}`}>Status</label>
-            <select id={`t-st-${task.id}`} className="input" value={f.status} onChange={set("status")}>
-              <option>Pending</option>
-              <option>In Progress</option>
-              <option>Completed</option>
-            </select>
+            <Select id={`t-st-${task.id}`} label="Status" value={f.status} options={["Pending", "In Progress", "Completed"].map((v) => ({ value: v, label: v }))} onChange={pick("status")} />
           </div>
         </div>
         <ErrorText error={error} />
@@ -293,13 +276,7 @@ function EditMember({ member, teams, onClose }: { member: AdminMember; teams: Pi
         </div>
         <div className="field">
           <label htmlFor={`m-team-${member.id}`}>Team</label>
-          <select id={`m-team-${member.id}`} className="input" value={teamId} onChange={(e) => setTeamId(e.target.value)}>
-            {teams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+          <Select id={`m-team-${member.id}`} label="Team" value={teamId} options={teams.map((t) => ({ value: t.id, label: t.name }))} onChange={setTeamId} />
           <span className="small muted">Applies to new tasks. Past tasks keep the team they were logged under.</span>
         </div>
         <ErrorText error={error} />

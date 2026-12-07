@@ -10,6 +10,7 @@ import { listTasks, taskCounts } from "@/lib/store";
 import { dateKey, formatDate, formatTime, shiftDateKey } from "@/lib/time";
 import { PageHeader } from "@/components/PageHeader";
 import { IconSearch } from "@/components/icons";
+import { NavSelect } from "@/components/NavSelect";
 import { AddClientButton, AdminClientRow, AdminMemberRow, AdminTaskRow, LockButton, UnlockForm } from "./AdminUI";
 import { AddHolidayButton, AttendanceCell, DeleteHolidayButton, SendRemindersButton } from "./AdminAttendance";
 import { attendance, getHolidays, isMonth, monthDays, shiftMonth, summarize, thisMonth, weekday } from "@/lib/attendance";
@@ -90,6 +91,16 @@ async function TasksTab({ sp }: { sp: Awaited<SP> }) {
   const from = isDay(sp.from) ? sp.from! : shiftDateKey(to, -6);
   const team = sp.team ? teamById(sp.team) : undefined;
   const q = (sp.q ?? "").trim().toLowerCase();
+  /** Current filters with some changed, as an /admin?tab=tasks URL. */
+  const tasksHref = (change: { team?: string; member?: string }) => {
+    const p = new URLSearchParams({ tab: "tasks", from, to });
+    const t = change.team ?? team?.id ?? "";
+    const m = change.member ?? sp.member ?? "";
+    if (t) p.set("team", t);
+    if (m) p.set("member", m);
+    if (sp.q) p.set("q", sp.q);
+    return `/admin?${p}`;
+  };
 
   const [members, clients, tasks] = await Promise.all([allMembers(), getClients(), listTasks({ from, to, teamId: team?.id, memberId: sp.member || undefined })]);
   const memberName = new Map(members.map((m) => [m.id, m.name]));
@@ -98,8 +109,22 @@ async function TasksTab({ sp }: { sp: Awaited<SP> }) {
 
   return (
     <>
+      <div className="admin-filters">
+        <NavSelect
+          label="Team"
+          value={team?.id ?? ""}
+          options={[{ value: "", label: "All teams", href: tasksHref({ team: "" }) }, ...TEAMS.map((t) => ({ value: t.id, label: t.name, href: tasksHref({ team: t.id }) }))]}
+        />
+        <NavSelect
+          label="Member"
+          value={sp.member ?? ""}
+          options={[{ value: "", label: "All members", href: tasksHref({ member: "" }) }, ...members.map((m) => ({ value: m.id, label: m.name, href: tasksHref({ member: m.id }) }))]}
+        />
+      </div>
       <form className="admin-filters" action="/admin" role="search" aria-label="Filter tasks">
         <input type="hidden" name="tab" value="tasks" />
+        {team ? <input type="hidden" name="team" value={team.id} /> : null}
+        {sp.member ? <input type="hidden" name="member" value={sp.member} /> : null}
         <label className="pill-field">
           From
           <input type="date" name="from" defaultValue={from} max={today} />
@@ -108,22 +133,6 @@ async function TasksTab({ sp }: { sp: Awaited<SP> }) {
           To
           <input type="date" name="to" defaultValue={to} max={today} />
         </label>
-        <select name="team" defaultValue={team?.id ?? ""} className="input input-sm" aria-label="Team">
-          <option value="">All teams</option>
-          {TEAMS.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.name}
-            </option>
-          ))}
-        </select>
-        <select name="member" defaultValue={sp.member ?? ""} className="input input-sm" aria-label="Member">
-          <option value="">All members</option>
-          {members.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name}
-            </option>
-          ))}
-        </select>
         <label className="search-pill bordered">
           <IconSearch size={16} />
           <input type="search" name="q" defaultValue={sp.q} placeholder="Search task, member or client" aria-label="Search" />
@@ -305,21 +314,11 @@ async function AttendanceTab({ sp }: { sp: Awaited<SP> }) {
               →
             </Link>
           </nav>
-          <form action="/admin" className="admin-filters">
-            <input type="hidden" name="tab" value="attendance" />
-            <input type="hidden" name="month" value={month} />
-            <select name="team" defaultValue={team?.id ?? ""} className="input input-sm" aria-label="Team">
-              <option value="">All teams</option>
-              {TEAMS.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-            <button type="submit" className="btn btn-secondary">
-              Show
-            </button>
-          </form>
+          <NavSelect
+            label="Team"
+            value={team?.id ?? ""}
+            options={[{ value: "", label: "All teams", href: link(month, "") }, ...TEAMS.map((t) => ({ value: t.id, label: t.name, href: link(month, t.id) }))]}
+          />
         </div>
         <SendRemindersButton />
       </div>

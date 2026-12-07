@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { login, type LoginState } from "../actions";
 import type { Team } from "@/lib/types";
 import { ButtonLoader } from "@/components/Anim";
+import { Select } from "@/components/Select";
 
 export function LoginForm({ teams, domain, otp }: { teams: Pick<Team, "id" | "name">[]; domain: string; otp: boolean }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(login, { step: "email" });
@@ -11,12 +12,14 @@ export function LoginForm({ teams, domain, otp }: { teams: Pick<Team, "id" | "na
   const [editingEmail, setEditingEmail] = useState(false);
   const step = editingEmail ? "email" : state.step;
   const nameRef = useRef<HTMLInputElement>(null);
+  const [teamId, setTeamId] = useState(state.teamId ?? "");
   const codeRef = useRef<HTMLInputElement>(null);
 
   // Countdown before "Send a new code" is allowed again.
   const [wait, setWait] = useState(0);
   useEffect(() => {
     setEditingEmail(false);
+    setTeamId(state.teamId ?? "");
     if (state.resendIn) setWait(state.resendIn);
     if (state.step === "profile") nameRef.current?.focus();
     if (state.step === "code") codeRef.current?.focus();
@@ -107,16 +110,7 @@ export function LoginForm({ teams, domain, otp }: { teams: Pick<Team, "id" | "na
         </div>
         <div className="field">
           <label htmlFor="teamId">Team</label>
-          <select id="teamId" name="teamId" className="input" defaultValue={state.teamId ?? ""} required>
-            <option value="" disabled>
-              Select your team
-            </option>
-            {teams.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
-          </select>
+          <Select id="teamId" name="teamId" label="Team" placeholder="Select your team" value={teamId} options={teams.map((t) => ({ value: t.id, label: t.name }))} onChange={setTeamId} />
         </div>
         {error}
         <button type="submit" className="btn btn-block" disabled={pending}>

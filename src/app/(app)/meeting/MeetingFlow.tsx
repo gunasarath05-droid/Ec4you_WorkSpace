@@ -11,6 +11,7 @@ import { StatusPill } from "@/components/StatusPill";
 import { IconCheck, IconGlobe, IconInstagram, IconSearch } from "@/components/icons";
 import { useNow } from "@/components/LiveClock";
 import { ButtonLoader, PlayOnce } from "@/components/Anim";
+import { Select } from "@/components/Select";
 
 type Step = 1 | 2;
 const STEPS = ["Client & Task", "Today’s List"] as const;
@@ -131,19 +132,11 @@ export function MeetingFlow({ member, team, clients }: Props) {
             <div className="field-row">
               <div className="field">
                 <label htmlFor="workType">Work type</label>
-                <select id="workType" className="input" value={workType || team.workTypes[0]} onChange={(e) => setWorkType(e.target.value)}>
-                  {team.workTypes.map((w) => (
-                    <option key={w}>{w}</option>
-                  ))}
-                </select>
+                <Select id="workType" label="Work type" value={workType || team.workTypes[0]!} options={team.workTypes.map((w) => ({ value: w, label: w }))} onChange={setWorkType} />
               </div>
               <div className="field">
                 <label htmlFor="priority">Priority</label>
-                <select id="priority" className="input" value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
-                  <option>High</option>
-                  <option>Medium</option>
-                  <option>Low</option>
-                </select>
+                <Select id="priority" label="Priority" value={priority} options={(["High", "Medium", "Low"] as const).map((p) => ({ value: p, label: p }))} onChange={(v) => setPriority(v as Priority)} />
               </div>
             </div>
             <div className="auto-time">

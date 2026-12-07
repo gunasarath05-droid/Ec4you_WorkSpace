@@ -62,16 +62,34 @@ Every day resolves to one status, in this order:
 
 Days before a member registered aren't counted. Needs MongoDB.
 
+## Install on phones (PWA)
+
+The site is an installable app: `src/app/manifest.ts` (name, icons, opens at Morning Meeting,
+standalone), `public/pwa/*` icons (including a maskable one for Android), iOS web-app meta tags in
+`src/app/layout.tsx`, and a service worker (`public/sw.js`).
+
+- **Android / Chrome / Edge**: sidebar **Install app** (or the browser menu → Install app).
+- **iPhone**: Safari → Share → **Add to Home Screen** (the sidebar button shows these steps).
+- The service worker caches only build files, icons and animations. Pages, API calls and chat are
+  never cached, so nothing signed-in is stored on the phone; with no connection an offline page shows.
+- Changing `public/sw.js`: bump `VERSION` at the top so phones drop the old cache.
+
 ## Content calendar
 
-`/content` plans posters and reels per client: **Date · Creative (Poster / Reel) · Concept · Shoot (Yes / No)**.
+`/content` mirrors the team's content sheet. Each deliverable has **Date · Client · Deliverable Type
+(Poster / Reel / Carousel / Story) · Title · Niche · Shoot required** and statuses (a Deliverable ID
+like `DEL-00001` is stored for each entry but not shown in the app): **Shoot** (Not needed / Pending / Scheduled / Done),
+**Script** (Not started / Writing / Review / Approved), **Deliverable** (Not started / Designing / Review /
+Changes / Ready), **Shared with client**, **Confirmed by client**, **Posted**.
 
-- **Client calendar**: pick a client and month; a month grid shows every entry. A client can have
-  several entries on one day.
-- **Daily deliverables**: pick a date (today by default) to see every client's posters/reels planned
-  for that day, with a poster/reel/shoot count.
-- Everyone can view. The **Content Writer** and **Admin** teams (and `ADMIN_EMAILS`) can add, edit
-  and delete (`CONTENT_EDITOR_TEAMS` in `src/lib/content.ts`). Needs MongoDB.
+Views: **Daily deliverables** (one date, all clients), **Client calendar** (one client, month grid),
+**Master calendar** (all clients per day with P/R/C/S badges, type filter) and **Master deliverables**
+(table with every column; statuses change right in the table).
+
+- Plan (client, date, type, title, niche, shoot required; add/delete): **Content Writer** and **Admin**
+  teams and `ADMIN_EMAILS` (`CONTENT_EDITOR_TEAMS` in `src/lib/content.ts`).
+- Statuses: anyone signed in, so designers, videographers and writers mark their own part.
+- Entries from the first version (creative/concept/shoot) are converted automatically on first use.
 
 ## Reminders, notifications, carry-over, chat
 

@@ -64,6 +64,7 @@ async function ensureIndexes(db: Db) {
     db.collection("reminders").createIndex({ at: 1 }, { expireAfterSeconds: 60 * 24 * 60 * 60 }),
     // Content calendar.
     db.collection("content_plan").createIndex({ id: 1 }, { unique: true }),
+    db.collection("content_plan").createIndex({ deliverableId: 1 }, { unique: true, partialFilterExpression: { deliverableId: { $type: "string" } } }),
     db.collection("content_plan").createIndex({ date: 1 }),
     db.collection("content_plan").createIndex({ clientId: 1, date: 1 }),
     // Sheet sync: find records that still need to go to the Sheet.

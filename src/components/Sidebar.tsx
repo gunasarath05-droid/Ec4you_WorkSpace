@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getBadges, logout, type Badges } from "@/app/actions";
 import { Avatar } from "./Avatar";
+import { InstallApp } from "./InstallApp";
 import { IconBell, IconCalendar, IconChat, IconContent, IconGrid, IconLogout, IconPlus, IconReport, IconSearch, IconShield, IconSun, IconUsers } from "./icons";
 
 const NAV = [
@@ -90,6 +91,7 @@ export function Sidebar({ user, isAdmin = false, badges: initial }: { user: { na
         <IconPlus />
         New Task Update
       </Link>
+      <InstallApp />
       <div className="grow" />
       <div className="user-card">
         <Avatar name={user.name} color={user.color} size={38} />
