@@ -100,3 +100,10 @@ export const IconChat = (p: P) => (
     <path d="M8 8.5h8M8 11.5h5" />
   </Base>
 );
+export const IconContent = (p: P) => (
+  <Base {...p}>
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+    <path d="M3.5 9h17" />
+    <path d="M10 12.5v4l3.5-2-3.5-2z" />
+  </Base>
+);

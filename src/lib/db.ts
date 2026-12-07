@@ -62,6 +62,10 @@ async function ensureIndexes(db: Db) {
     // Daily reminder: one per member per day, kept 60 days.
     db.collection("reminders").createIndex({ date: 1, memberId: 1 }, { unique: true }),
     db.collection("reminders").createIndex({ at: 1 }, { expireAfterSeconds: 60 * 24 * 60 * 60 }),
+    // Content calendar.
+    db.collection("content_plan").createIndex({ id: 1 }, { unique: true }),
+    db.collection("content_plan").createIndex({ date: 1 }),
+    db.collection("content_plan").createIndex({ clientId: 1, date: 1 }),
     // Sheet sync: find records that still need to go to the Sheet.
     db.collection("members").createIndex({ "sheet.dirty": 1 }),
     db.collection("tasks").createIndex({ "sheet.dirty": 1 }),

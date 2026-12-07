@@ -5,13 +5,14 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getBadges, logout, type Badges } from "@/app/actions";
 import { Avatar } from "./Avatar";
-import { IconBell, IconCalendar, IconChat, IconGrid, IconLogout, IconPlus, IconReport, IconSearch, IconShield, IconSun, IconUsers } from "./icons";
+import { IconBell, IconCalendar, IconChat, IconContent, IconGrid, IconLogout, IconPlus, IconReport, IconSearch, IconShield, IconSun, IconUsers } from "./icons";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard", Icon: IconGrid },
   { href: "/meeting", label: "Morning Meeting", Icon: IconSun },
   { href: "/team-tasks", label: "Team Tasks", Icon: IconUsers },
   { href: "/self-report", label: "Self Task Report", Icon: IconReport },
+  { href: "/content", label: "Content Calendar", Icon: IconContent },
   { href: "/attendance", label: "Attendance", Icon: IconCalendar },
   { href: "/chat", label: "Chat", Icon: IconChat, badge: "chat" as const },
 ];

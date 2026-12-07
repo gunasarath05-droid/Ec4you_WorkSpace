@@ -62,6 +62,17 @@ Every day resolves to one status, in this order:
 
 Days before a member registered aren't counted. Needs MongoDB.
 
+## Content calendar
+
+`/content` plans posters and reels per client: **Date · Creative (Poster / Reel) · Concept · Shoot (Yes / No)**.
+
+- **Client calendar**: pick a client and month; a month grid shows every entry. A client can have
+  several entries on one day.
+- **Daily deliverables**: pick a date (today by default) to see every client's posters/reels planned
+  for that day, with a poster/reel/shoot count.
+- Everyone can view. The **Content Writer** and **Admin** teams (and `ADMIN_EMAILS`) can add, edit
+  and delete (`CONTENT_EDITOR_TEAMS` in `src/lib/content.ts`). Needs MongoDB.
+
 ## Reminders, notifications, carry-over, chat
 
 - **Daily reminder**: Vercel Cron calls `/api/cron/reminder` Monday–Saturday at 05:30 UTC

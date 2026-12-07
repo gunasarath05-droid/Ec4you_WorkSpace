@@ -1003,3 +1003,38 @@ a.notif:hover { border-color: #cbd5e1; }
   .chat-back { display: inline-block; }
   .msg { max-width: 88%; }
 }
+
+/* ---------- content calendar ---------- */
+.cr-poster { --cr-bg: #e0f2fe; --cr-fg: #075985; }
+.cr-reel { --cr-bg: #fce7f3; --cr-fg: #9d174d; }
+.ce-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; min-height: 0; }
+.ce-card { width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.ce-card:hover { border-color: #cbd5e1; }
+.ce-card:focus-visible, .ce-chip:focus-visible, .cal-add:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ce-type { flex: none; min-width: 64px; text-align: center; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--cr-bg); color: var(--cr-fg); }
+.ce-card-body { display: flex; flex-direction: column; gap: 2px; }
+.ce-client { font-weight: 600; color: var(--ink); }
+.ce-concept { color: var(--ink-2); font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ce-shoot { flex: none; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: #f1f5f9; color: #64748b; }
+.ce-shoot.yes { background: #ffedd5; color: #c2410c; }
+.ce-cal { min-width: 760px; }
+.ce-cell { min-height: 96px; gap: 4px; }
+.ce-cell-head { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.ce-cell-head .cal-day { text-decoration: none; }
+.ce-cell-head .cal-day:hover { color: var(--blue-ink); text-decoration: underline; }
+.cal-add { width: 22px; height: 22px; border-radius: 7px; border: 1px dashed #cbd5e1; background: none; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.cal-add:hover { border-color: var(--blue); color: var(--blue-ink); }
+.ce-chip { width: 100%; display: flex; align-items: center; gap: 5px; padding: 3px 6px; border: 0; border-radius: 7px; background: var(--cr-bg); color: var(--cr-fg); font: inherit; font-size: 11.5px; text-align: left; cursor: pointer; min-width: 0; }
+.ce-chip-type { flex: none; font-weight: 700; }
+.ce-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.ce-shoot-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: #f26b3a; margin-left: auto; }
+.confirm-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: #fef2f2; color: #991b1b; font-size: 13.5px; }
+.confirm-row span { flex: 1; }
+
+/* Shorter laptop screens: tighten the sidebar so Log out stays visible without scrolling. */
+@media (min-width: 900px) and (max-height: 860px) {
+  .sidebar { gap: 2px; }
+  .sidebar .nav-item { min-height: 38px; }
+  .sidebar .divider { margin: 4px 0; }
+  .sidebar .search-pill { min-height: 40px; }
+}
