@@ -65,7 +65,10 @@ export default async function ContentPage({ searchParams }: { searchParams: SP }
   return (
     <>
       <PageHeader title="Content Calendar" status={canEdit ? "You can plan and update deliverables" : "Everyone can update statuses; Content & Admin teams plan"}>
-        <nav className="tabs" aria-label="View">
+        <div className="m-show">
+          <NavSelect label="View" value={view} searchable={false} options={(Object.keys(VIEWS) as ViewKey[]).map((k) => ({ value: k, label: VIEWS[k], href: k === "day" ? "/content" : `/content?view=${k}` }))} />
+        </div>
+        <nav className="tabs m-hide" aria-label="View">
           {(Object.keys(VIEWS) as ViewKey[]).map((k) => (
             <Link key={k} href={k === "day" ? "/content" : `/content?view=${k}`} className={view === k ? "tab active" : "tab"} aria-current={view === k ? "page" : undefined}>
               {VIEWS[k]}
@@ -106,7 +109,7 @@ function MonthGrid({ month, cell }: { month: string; cell: (d: string) => React.
   const blanks = (weekday(days[0]!) + 6) % 7;
   const today = dateKey();
   return (
-    <div className="cal-scroll">
+    <div className="cal-scroll m-hide">
       <div className="cal ce-cal">
         <div className="cal-row">
           {WEEK.map((w) => (
@@ -143,6 +146,36 @@ const Legend = () => (
   </p>
 );
 
+/** Phones: the month as a date-wise list (only days with deliverables) instead of the 7-column grid. */
+function Agenda({ entries, clients, canEdit, empty }: { entries: EntryView[]; clients: ClientOption[]; canEdit: boolean; empty: string }) {
+  const days = [...new Set(entries.map((e) => e.date))].sort();
+  const today = dateKey();
+  return (
+    <div className="m-show agenda">
+      {days.length === 0 ? <p className="empty">{empty}</p> : null}
+      {days.map((d) => (
+        <section key={d} className="agenda-day" aria-label={formatDate(d, true)}>
+          <h3 className={d === today ? "agenda-date today" : "agenda-date"}>
+            <Link href={`/content?date=${d}`}>
+              {d === today ? "Today · " : ""}
+              {formatDate(d, true)}
+            </Link>
+          </h3>
+          <ul className="ce-list">
+            {entries
+              .filter((e) => e.date === d)
+              .map((e) => (
+                <li key={e.id}>
+                  <EntryItem entry={e} clients={clients} canEdit={canEdit} />
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
 /* ---------- daily deliverables ---------- */
 
 async function DayView({ date, canEdit, options, toView }: { date: string } & Ctx) {
@@ -172,7 +205,7 @@ async function DayView({ date, canEdit, options, toView }: { date: string } & Ct
               →
             </Link>
           </nav>
-          <form action="/content" className="admin-filters">
+          <form action="/content" className="admin-filters m-hide">
             <label className="pill-field">
               Date
               <input type="date" name="date" defaultValue={date} />
@@ -181,7 +214,7 @@ async function DayView({ date, canEdit, options, toView }: { date: string } & Ct
               Show
             </button>
           </form>
-          {canEdit ? <AddEntryButton clients={options} date={date} /> : null}
+          {canEdit ? <AddEntryButton clients={options} date={date} fab /> : null}
         </div>
       </div>
       <ul className="ce-list">
@@ -219,10 +252,11 @@ async function ClientView({ clientId, month, canEdit, options, toView }: { clien
             options={options.map((c) => ({ value: c.id, label: c.name, hint: counts.get(c.id) ? String(counts.get(c.id)) : undefined, href: `/content?view=client&client=${c.id}&month=${month}` }))}
           />
           <MonthNav month={month} href={(m) => `/content?view=client&client=${clientId}&month=${m}`} />
-          {canEdit && clientId ? <AddEntryButton clients={options} clientId={clientId} date={month === thisMonth() ? today : `${month}-01`} lockClient /> : null}
+          {canEdit && clientId ? <AddEntryButton clients={options} clientId={clientId} date={month === thisMonth() ? today : `${month}-01`} lockClient fab /> : null}
         </div>
       </div>
       <Legend />
+      <Agenda entries={[...byDay.values()].flat()} clients={options} canEdit={canEdit} empty="Nothing planned for this client this month yet." />
       <MonthGrid
         month={month}
         cell={(d) => (
@@ -272,10 +306,11 @@ async function MasterCalendar({ month, type, canEdit, options, toView }: { month
             ))}
           </nav>
           <MonthNav month={month} href={(m) => href(m)} />
-          {canEdit ? <AddEntryButton clients={options} date={month === thisMonth() ? dateKey() : `${month}-01`} /> : null}
+          {canEdit ? <AddEntryButton clients={options} date={month === thisMonth() ? dateKey() : `${month}-01`} fab /> : null}
         </div>
       </div>
       <Legend />
+      <Agenda entries={[...byDay.values()].flat().sort((a, b) => a.date.localeCompare(b.date))} clients={options} canEdit={canEdit} empty="Nothing planned this month yet." />
       <MonthGrid
         month={month}
         cell={(d) => (
@@ -325,10 +360,11 @@ async function MasterList({ month, clientId, type, canEdit, options, toView }: {
             options={[{ value: "", label: "All types", href: listHref(month, clientId ?? "", "") }, ...TYPES.map((t) => ({ value: t, label: t, href: listHref(month, clientId ?? "", t) }))]}
           />
           <MonthNav month={month} href={q} />
-          {canEdit ? <AddEntryButton clients={options} date={month === thisMonth() ? dateKey() : `${month}-01`} /> : null}
+          {canEdit ? <AddEntryButton clients={options} date={month === thisMonth() ? dateKey() : `${month}-01`} fab /> : null}
         </div>
       </div>
-      <div className="table-wrap">
+      <Agenda entries={[...rows].sort((a, b) => a.date.localeCompare(b.date) || a.clientName.localeCompare(b.clientName))} clients={options} canEdit={canEdit} empty="No deliverables match." />
+      <div className="table-wrap m-hide">
         <table className="table ce-table">
           <thead>
             <tr>

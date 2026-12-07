@@ -93,7 +93,7 @@ export default async function SelfReportPage({ searchParams }: { searchParams: S
           </nav>
         </div>
         <div className="table-wrap">
-          <table className="table">
+          <table className="table m-cards sr-cards">
             <thead>
               <tr>
                 <th scope="col">Date</th>

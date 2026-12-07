@@ -6,6 +6,7 @@ import { isAdminEmail } from "@/lib/admin";
 import { getBadges } from "@/app/actions";
 import { LiveClock } from "@/components/LiveClock";
 import { Avatar } from "@/components/Avatar";
+import { MobileTabBar, TopBell } from "@/components/MobileNav";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const me = await getCurrentMember();
@@ -22,8 +23,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <span className="brand-name">Workspace EC4U</span>
         </div>
         <div className="top-pill">
-          <LiveClock />
-          <span className="vr" aria-hidden="true" />
+          <span className="desktop-only top-clock">
+            <LiveClock />
+          </span>
+          <span className="vr desktop-only" aria-hidden="true" />
+          <span className="mobile-only">
+            <TopBell badges={badges} />
+          </span>
           <Avatar name={me.name} color="#1F2937" size={34} />
         </div>
       </header>
@@ -31,6 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Sidebar user={{ name: me.name, teamName: team.name, color: team.color }} isAdmin={isAdminEmail(me.email)} badges={badges} />
         <main className="content">{children}</main>
       </div>
+      <MobileTabBar user={{ name: me.name, teamName: team.name, color: team.color }} isAdmin={isAdminEmail(me.email)} badges={badges} />
     </div>
   );
 }

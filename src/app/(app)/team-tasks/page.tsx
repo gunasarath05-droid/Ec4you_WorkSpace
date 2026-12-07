@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Avatar } from "@/components/Avatar";
 import { StatusPill } from "@/components/StatusPill";
 import { IconSearch } from "@/components/icons";
+import { NavSelect } from "@/components/NavSelect";
 
 export const metadata: Metadata = { title: "Team Tasks – Workspace EC4U" };
 export const dynamic = "force-dynamic";
@@ -65,7 +66,11 @@ export default async function TeamTasksPage({ searchParams }: { searchParams: SP
             <input type="search" name="q" defaultValue={sp.q} placeholder="Search member, client or task" aria-label="Search tasks" />
           </form>
         </div>
-        <nav className="tabs" aria-label="Filter by team">
+        {/* Phones: one dropdown instead of nine chips. */}
+        <div className="m-show">
+          <NavSelect label="Team" value={team?.id ?? ""} searchable={false} options={[{ value: "", label: "All Teams", href: qs() }, ...TEAMS.map((t) => ({ value: t.id, label: t.name, href: qs(t.id) }))]} />
+        </div>
+        <nav className="tabs m-hide" aria-label="Filter by team">
           <Link href={qs()} className={!team ? "tab active" : "tab"} aria-current={!team ? "page" : undefined}>
             All Teams
           </Link>
@@ -76,7 +81,7 @@ export default async function TeamTasksPage({ searchParams }: { searchParams: SP
           ))}
         </nav>
         <div className="table-wrap">
-          <table className="table">
+          <table className="table m-cards tt-cards">
             <thead>
               <tr>
                 <th scope="col">Time</th>
@@ -93,19 +98,19 @@ export default async function TeamTasksPage({ searchParams }: { searchParams: SP
                 const tm = teamById(t.teamId);
                 return (
                   <tr key={t.id}>
-                    <td className="muted nowrap">{formatTime(t.createdAt)}</td>
-                    <td>
+                    <td className="muted nowrap c-time">{formatTime(t.createdAt)}</td>
+                    <td className="c-who">
                       <span className="who">
                         <Avatar name={m?.name ?? "?"} color={tm?.color ?? "#475569"} size={28} />
                         {m?.name}
                       </span>
                     </td>
-                    <td>{tm?.name}</td>
-                    <td>{clients.get(t.clientId)?.name}</td>
-                    <td>
+                    <td className="c-team">{tm?.name}</td>
+                    <td className="c-client">{clients.get(t.clientId)?.name}</td>
+                    <td className="c-task">
                       <div className="cell-title">{t.title}</div>
                     </td>
-                    <td>
+                    <td className="c-status">
                       <StatusPill status={t.status} />
                     </td>
                   </tr>

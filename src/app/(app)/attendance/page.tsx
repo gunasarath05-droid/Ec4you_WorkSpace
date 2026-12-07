@@ -108,7 +108,7 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
                   <div key={`b${i}`} className="cal-cell cal-blank" aria-hidden="true" />
                 ))}
                 {mine.map((d) => (
-                  <div key={d.date} className={`cal-cell ${d.date === today ? "cal-today" : ""}`} role="cell" aria-label={`${formatDate(d.date)}: ${d.status ?? "no status yet"}`}>
+                  <div key={d.date} className={`cal-cell ${d.date === today ? "cal-today" : ""}`} data-att={statusClass(d.status)} role="cell" aria-label={`${formatDate(d.date)}: ${d.status ?? "no status yet"}`}>
                     <span className="cal-day">{Number(d.date.slice(8))}</span>
                     {d.status ? <span className={`att ${statusClass(d.status)}`}>{d.status}</span> : null}
                     {d.status === "Present" && d.detail ? <span className="cal-note">{formatTime(d.detail)}</span> : null}
@@ -122,6 +122,28 @@ export default async function AttendancePage({ searchParams }: { searchParams: S
               </div>
             </div>
           </div>
+          {/* Phones: the grid shows colours only; the days with a status are listed here, newest first. */}
+          <p className="m-show muted small att-legend att-key">
+            {(["Present", "Half day", "Leave", "Not updated", "Holiday"] as const).map((s) => (
+              <span key={s} className="legend-item">
+                <span className={`att-swatch ${statusClass(s)}`} aria-hidden="true" /> {s}
+              </span>
+            ))}
+          </p>
+          <ul className="m-show att-days">
+            {mine
+              .filter((d) => d.date <= today && d.status && d.status !== "Week off")
+              .reverse()
+              .map((d) => (
+                <li key={d.date} className="att-day">
+                  <span className="att-day-date">{formatDate(d.date, true)}</span>
+                  <span className="att-day-note">
+                    {d.status === "Present" && d.detail ? formatTime(d.detail) : d.source === "admin" ? `Admin${d.detail ? `: ${d.detail}` : ""}` : d.status === "Holiday" || d.source === "leave" ? d.detail : ""}
+                  </span>
+                  <span className={`att ${statusClass(d.status)}`}>{d.status}</span>
+                </li>
+              ))}
+          </ul>
         </section>
 
         <aside className="timeline" aria-label="Leaves and holidays">

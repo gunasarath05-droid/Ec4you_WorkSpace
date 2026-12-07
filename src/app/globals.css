@@ -1121,3 +1121,180 @@ a.notif:hover { border-color: #cbd5e1; }
   html { -webkit-text-size-adjust: 100%; }
   body { overscroll-behavior-y: none; }
 }
+
+/* ---------- phone: app-style chrome ---------- */
+.top-clock { display: contents; }
+.mobile-only, .tabbar, .sheet { display: none; }
+.top-bell { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--ink-2); }
+.top-bell:focus-visible, .tab-item:focus-visible, .sheet-item:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.tab-badge { position: absolute; top: -4px; right: -8px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #f26b3a; color: #fff; font-size: 10.5px; font-weight: 700; display: grid; place-items: center; border: 2px solid var(--surface); }
+.top-bell .tab-badge { top: 2px; right: 0; }
+.tab-dot { position: absolute; top: -1px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: #f26b3a; border: 2px solid var(--surface); }
+
+@media (max-width: 720px) {
+  .desktop-only, .sidebar { display: none !important; }
+  .mobile-only { display: contents; }
+
+  /* Full-width content, no framed card around it; room for the tab bar at the bottom. */
+  .app-bg { gap: 12px; padding-bottom: calc(84px + env(safe-area-inset-bottom)) !important; }
+  .frame { padding: 0; background: none; border: 0; border-radius: 0; }
+  .content { padding: 0; gap: 12px; }
+
+  /* Top app bar: sticks while scrolling. */
+  .topbar { position: sticky; top: 0; z-index: 30; margin: calc(-1 * max(12px, env(safe-area-inset-top))) -12px 0; padding: max(10px, env(safe-area-inset-top)) 16px 10px; background: rgba(246, 248, 252, 0.94); border-bottom: 1px solid rgba(226, 232, 240, 0.8); flex-wrap: nowrap; }
+  .brand { gap: 8px; }
+  .brand-mark { width: 30px; height: 30px; }
+  .brand-name { font-size: 20px; }
+  .top-pill { gap: 6px; padding: 0; background: none; box-shadow: none; }
+
+  /* Compact page headers and cards. */
+  .page-header { gap: 10px; }
+  .h-xl { font-size: 26px; }
+  .h-lg { font-size: 24px; }
+  .h-md { font-size: 20px; }
+  .card, .panel, .timeline { padding: 16px; border-radius: 18px; }
+  .header-actions { width: 100%; }
+  .header-actions .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 2px 4px; }
+  .header-actions .tabs::-webkit-scrollbar { display: none; }
+  .tab { white-space: nowrap; }
+
+  /* Bottom tab bar. */
+  .tabbar { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.06); }
+  .tab-item { flex: 1; min-width: 0; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: none; border-radius: 14px; color: var(--muted); font: inherit; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .tab-item.active { color: var(--blue-ink); }
+  .tab-item.active .tab-icon { background: var(--blue-soft); }
+  .tab-icon { position: relative; display: grid; place-items: center; width: 52px; height: 30px; border-radius: 999px; transition: background 150ms; }
+  .tab-label { font-size: 11px; font-weight: 600; letter-spacing: 0.01em; }
+  /* Badges hug the icon (the icon box is wider than the icon). */
+  .tab-icon .tab-badge { right: auto; left: calc(50% + 3px); top: -5px; }
+  .tab-icon .tab-dot { right: auto; left: calc(50% + 7px); top: 1px; }
+
+  /* "More" bottom sheet. */
+  .sheet { display: block; position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: 100%; max-height: 85vh; padding: 0; border: 0; border-radius: 24px 24px 0 0; background: var(--surface); color: var(--ink); box-shadow: 0 -16px 40px rgba(15, 23, 42, 0.2); }
+  .sheet:not([open]) { display: none; }
+  .sheet::backdrop { background: rgba(15, 23, 42, 0.35); }
+  .sheet[open] { animation: sheet-up 200ms ease-out; }
+  .sheet-panel { padding: 8px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 6px; }
+  .sheet-grip { width: 40px; height: 4px; border-radius: 999px; background: #cbd5e1; margin: 4px auto 8px; }
+  .sheet-head { display: flex; align-items: center; gap: 12px; padding: 4px 4px 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+  .sheet-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  .sheet-item, .sheet-list .install-item { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 50px; padding: 0 12px; border: 0; border-radius: 14px; background: none; color: var(--ink); font: inherit; font-size: 15px; text-align: left; text-decoration: none; cursor: pointer; }
+  .sheet-item.active { background: var(--blue-soft); color: var(--blue-ink); }
+  .sheet-item.danger { color: #b91c1c; }
+  .sheet-list .install-item { color: #c2410c; }
+
+  /* Pop-ups open as bottom sheets on phones. */
+  .dialog { margin: auto 0 0; width: 100%; max-width: 100%; max-height: 90vh; border-radius: 24px 24px 0 0; }
+  .dialog-panel { padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .dialog[open] { animation: sheet-up 200ms ease-out; }
+}
+@keyframes sheet-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .sheet[open], .dialog[open] { animation: none; } .tab-icon { transition: none; } }
+
+/* ---------- phone: page layouts (cards instead of wide tables, agenda instead of month grids) ---------- */
+.m-show, .fab-plus, .change-client { display: none; }
+.att-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 4px; }
+#task-form { scroll-margin-top: 72px; }
+
+@media (max-width: 720px) {
+  .m-hide { display: none !important; }
+  .m-show { display: block; }
+
+  /* iOS Safari zooms the page into any field under 16px; 16px keeps the layout still. */
+  input:not([type="checkbox"]):not([type="radio"]), textarea, .input, .search-pill input, .pill-field input, .sel-search input { font-size: 16px; }
+
+  /* Thumb-sized targets (44px). */
+  .tab, .btn, .sel-sm .sel-btn, .sel-opt { min-height: 44px; }
+  .tabs .tab[aria-label] { min-width: 44px; justify-content: center; }
+  .btn-sm { min-height: 40px; }
+  .search-pill { min-height: 46px; }
+  .chat-back, .link-end, .progress-name, .row-between > a.small { display: inline-flex; align-items: center; min-height: 44px; }
+
+  /* Compact page headers; filter dropdowns take the full width. */
+  .h-xl { font-size: 24px; }
+  .live-status { font-size: 12.5px; margin-top: 2px; }
+  .m-show .sel-sm, .m-show .sel-sm .sel-btn { width: 100%; max-width: none; }
+  .admin-filters { width: 100%; }
+  .admin-filters > .sel-sm { flex: 1 1 100%; }
+  .admin-filters > .sel-sm .sel-btn { width: 100%; max-width: none; }
+
+  /* Tables become a list of cards (same markup; header kept for screen readers). */
+  .table-wrap:has(> .m-cards) { border: 0; border-radius: 0; overflow: visible; }
+  .m-cards { display: block; min-width: 0; }
+  .m-cards thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .m-cards tbody { display: flex; flex-direction: column; gap: 10px; }
+  .m-cards tr { display: grid; align-items: center; gap: 6px 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+  .m-cards td { display: block; min-width: 0; padding: 0; border: 0; }
+  .m-cards td.empty { grid-column: 1 / -1; padding: 24px 8px; }
+  .m-cards .c-client, .m-cards .c-team, .m-cards .c-type { font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-cards .c-status { justify-self: end; }
+  .m-cards .cell-title, .m-cards .cell-link { font-size: 15px; line-height: 1.35; }
+
+  .tt-cards tr { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "who who time" "task task task" "client team status"; }
+  .tt-cards .c-who { grid-area: who; }
+  .tt-cards .c-time { grid-area: time; justify-self: end; font-size: 13px; }
+  .tt-cards .c-task { grid-area: task; }
+  .tt-cards .c-client { grid-area: client; }
+  .tt-cards .c-team { grid-area: team; }
+  .tt-cards .c-team::before { content: "· "; }
+  .tt-cards .c-status { grid-area: status; }
+
+  .sr-cards tr { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "task task status" "client type date"; }
+  .sr-cards .c-task { grid-area: task; }
+  .sr-cards .c-status { grid-area: status; }
+  .sr-cards .c-client { grid-area: client; }
+  .sr-cards .c-type { grid-area: type; }
+  .sr-cards .c-type::before { content: "· "; }
+  .sr-cards .c-date { grid-area: date; justify-self: end; font-size: 13px; color: var(--muted); }
+  .sr-cards .c-date > div { display: none; }
+  .sr-cards .cell-link { display: block; width: 100%; min-height: 44px; padding: 8px 0; }
+  .status-btn { min-height: 44px; }
+
+  /* Content calendar: date-wise agenda, "+" floats above the tab bar. */
+  .m-show.agenda { display: flex; flex-direction: column; gap: 18px; }
+  .agenda-date { margin: 0 0 2px; font-size: 13px; font-weight: 600; letter-spacing: 0.02em; color: var(--muted); }
+  .agenda-date a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; text-decoration: none; }
+  .agenda-date.today { color: var(--blue-ink); }
+  .ce-list { overflow: visible; }
+  .fab-btn { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; width: 58px; height: 58px; min-height: 58px; padding: 0; border-radius: 20px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28); }
+  .fab-plus { display: block; font-size: 30px; font-weight: 300; line-height: 1; }
+  .fab-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .content:has(.fab-btn) { padding-bottom: 72px; }
+  .att-legend { gap: 4px 0; }
+  .ce-pills .st { font-size: 12px; }
+  /* Filter chip rows inside cards: one swipeable line. */
+  .card .row-between .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; margin: 0 -4px; padding: 2px 4px; }
+  .card .row-between .tabs::-webkit-scrollbar { display: none; }
+
+  /* Morning Meeting: shorter client list that folds once a client is picked; Submit stays in reach. */
+  .client-list { max-height: 330px; }
+  .client-col.folded .search-pill, .client-col.folded .select-card:not([aria-pressed="true"]) { display: none; }
+  .client-col.folded .client-list { max-height: none; overflow: visible; }
+  .client-col.folded .change-client { display: inline-flex; align-self: flex-start; }
+  .auto-time { display: none; }
+  .form-col > .flow-footer { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 2; padding: 14px 0 6px; background: linear-gradient(to bottom, rgba(252, 253, 254, 0), #fcfdfe 35%); }
+  .form-col > .flow-footer .btn { flex: 1; min-height: 50px; }
+
+  /* Attendance: colour-only month grid that fits the screen; the days are listed below it. */
+  .cal { min-width: 0; }
+  .cal-row, .cal-grid { gap: 4px; }
+  .cal-head { padding: 0 0 4px; text-align: center; font-size: 12px; }
+  .cal-cell { min-height: 44px; padding: 0; align-items: center; justify-content: center; border-radius: 10px; }
+  .cal-cell .att, .cal-cell .cal-note { display: none; }
+  .cal-cell .cal-day { font-size: 14px; }
+  .cal-cell[data-att="att-present"] { background: #dcfce7; border-color: #bbf7d0; }
+  .cal-cell[data-att="att-half"] { background: #dbeafe; border-color: #bfdbfe; }
+  .cal-cell[data-att="att-leave"] { background: #ede9fe; border-color: #ddd6fe; }
+  .cal-cell[data-att="att-absent"] { background: #fee2e2; border-color: #fecaca; }
+  .cal-cell[data-att="att-missing"] { background: #fef3c7; border-color: #fde68a; }
+  .cal-cell[data-att="att-holiday"] { background: #ffedd5; border-color: #fed7aa; }
+  .cal-cell[data-att="att-off"] .cal-day { color: #94a3b8; font-weight: 500; }
+  .cal-cell.cal-today { border-color: var(--blue); }
+  .m-show.att-key { display: flex; margin-top: 12px; }
+  .att-days { list-style: none; margin: 8px 0 0; padding: 0; }
+  .att-day { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid #f1f5f9; }
+  .att-day:last-child { border-bottom: 0; }
+  .att-day-date { color: var(--ink); font-weight: 500; white-space: nowrap; }
+  .att-day-note { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .att-day .att { font-size: 12px; }
+}

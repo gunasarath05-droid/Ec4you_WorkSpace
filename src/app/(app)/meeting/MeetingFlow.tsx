@@ -28,6 +28,8 @@ export function MeetingFlow({ member, team, clients }: Props) {
   const [step, setStep] = useState<Step>(1);
   const [clientId, setClientId] = useState("");
   const [clientQuery, setClientQuery] = useState("");
+  // Phones: after a client is picked, the long list folds to just that client ("Change" reopens it).
+  const [folded, setFolded] = useState(false);
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
   const [workType, setWorkType] = useState("");
@@ -46,6 +48,7 @@ export function MeetingFlow({ member, team, clients }: Props) {
 
   function resetTaskForm() {
     setClientId("");
+    setFolded(false);
     setTitle("");
     setDetails("");
     setWorkType("");
@@ -90,7 +93,7 @@ export function MeetingFlow({ member, team, clients }: Props) {
 
       {step === 1 && (
         <form className="flow-body task-layout" onSubmit={submit}>
-          <fieldset className="client-col">
+          <fieldset className={folded && client ? "client-col folded" : "client-col"}>
             <legend className="h-light h-sm">Client name</legend>
             <label className="search-pill bordered">
               <IconSearch size={16} />
@@ -98,7 +101,13 @@ export function MeetingFlow({ member, team, clients }: Props) {
             </label>
             <div className="client-list">
               {shownClients.map((c, i) => (
-                <button key={c.id} type="button" className="select-card row-card compact" aria-pressed={c.id === clientId} onClick={() => setClientId(c.id)}>
+                <button key={c.id} type="button" className="select-card row-card compact" aria-pressed={c.id === clientId} onClick={() => {
+                    setClientId(c.id);
+                    if (window.matchMedia("(max-width: 720px)").matches) {
+                      setFolded(true);
+                      requestAnimationFrame(() => document.getElementById("task-form")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+                    }
+                  }}>
                   <Avatar name={c.name} color={CLIENT_COLORS[i % CLIENT_COLORS.length]!} size={36} square />
                   <span className="grow left min0">
                     <span className="card-title sm block ellipsis">{c.name}</span>
@@ -108,9 +117,14 @@ export function MeetingFlow({ member, team, clients }: Props) {
                 </button>
               ))}
             </div>
+            {folded && client ? (
+              <button type="button" className="btn btn-secondary btn-sm change-client" onClick={() => setFolded(false)}>
+                Change client
+              </button>
+            ) : null}
           </fieldset>
 
-          <div className="form-col">
+          <div className="form-col" id="task-form">
             <div>
               <h2 className="h-light h-md">What will you work on today?</h2>
               <p className="muted">

@@ -260,14 +260,15 @@ function StatusOnlyForm({ entry, onDone, onCancel }: { entry: EntryView; onDone:
 
 /* ---------- entry in a list / calendar ---------- */
 
-export function AddEntryButton({ clients, clientId = "", date, small, lockClient }: { clients: ClientOption[]; clientId?: string; date: string; small?: boolean; lockClient?: boolean }) {
+/** `fab`: on phones the button becomes a round "+" floating above the tab bar. */
+export function AddEntryButton({ clients, clientId = "", date, small, lockClient, fab }: { clients: ClientOption[]; clientId?: string; date: string; small?: boolean; lockClient?: boolean; fab?: boolean }) {
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState(0);
   return (
     <>
       <button
         type="button"
-        className={small ? "cal-add" : "btn"}
+        className={small ? "cal-add" : fab ? "btn fab-btn" : "btn"}
         aria-label={small ? `Add deliverable on ${date}` : undefined}
         title={small ? "Add deliverable" : undefined}
         onClick={() => {
@@ -275,7 +276,18 @@ export function AddEntryButton({ clients, clientId = "", date, small, lockClient
           setOpen(true);
         }}
       >
-        {small ? "+" : "Add deliverable"}
+        {small ? (
+          "+"
+        ) : fab ? (
+          <>
+            <span className="fab-plus" aria-hidden="true">
+              +
+            </span>
+            <span className="fab-text">Add deliverable</span>
+          </>
+        ) : (
+          "Add deliverable"
+        )}
       </button>
       <Dialog title="Add deliverable" open={open} onClose={() => setOpen(false)}>
         {open ? (

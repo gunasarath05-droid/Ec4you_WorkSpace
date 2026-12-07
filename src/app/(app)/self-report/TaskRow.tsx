@@ -65,18 +65,18 @@ export function TaskRow({ task }: { task: TaskView }) {
 
   return (
     <tr>
-      <td className="nowrap">
+      <td className="nowrap c-date">
         {task.date}
         <div className="small muted">{task.time}</div>
       </td>
-      <td>{task.client}</td>
-      <td>
+      <td className="c-client">{task.client}</td>
+      <td className="c-task">
         <button type="button" className="cell-link" onClick={open} aria-haspopup="dialog">
           {task.title}
         </button>
       </td>
-      <td>{task.workType}</td>
-      <td>
+      <td className="c-type">{task.workType}</td>
+      <td className="c-status">
         <button type="button" className="status-btn" onClick={open} aria-haspopup="dialog" aria-label={`Status: ${current}. Change status of ${task.title}`}>
           <StatusPill status={current} />
         </button>

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { getBadges, logout, type Badges } from "@/app/actions";
+import { logout, type Badges } from "@/app/actions";
+import { useBadges } from "./badges";
 import { Avatar } from "./Avatar";
 import { InstallApp } from "./InstallApp";
 import { IconBell, IconCalendar, IconChat, IconContent, IconGrid, IconLogout, IconPlus, IconReport, IconSearch, IconShield, IconSun, IconUsers } from "./icons";
@@ -18,36 +18,7 @@ const NAV = [
   { href: "/chat", label: "Chat", Icon: IconChat, badge: "chat" as const },
 ];
 
-const POLL_MS = 30_000;
-
-/** Keeps the bell / chat counts fresh: on navigation, every 30 s while the tab is visible, and when it comes back. */
-function useBadges(initial: Badges) {
-  const pathname = usePathname();
-  const [badges, setBadges] = useState(initial);
-  useEffect(() => setBadges(initial), [initial]);
-  useEffect(() => {
-    let alive = true;
-    const refresh = () => {
-      if (document.visibilityState !== "visible") return;
-      getBadges()
-        .then((b) => alive && setBadges(b))
-        .catch(() => {});
-    };
-    // The layout already rendered fresh counts; poll from here on.
-    const t = setInterval(refresh, POLL_MS);
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("ec4u:badges", refresh); // pages can ask for a refresh (e.g. after reading chat)
-    return () => {
-      alive = false;
-      clearInterval(t);
-      document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener("ec4u:badges", refresh);
-    };
-  }, [pathname]);
-  return badges;
-}
-
-const Badge = ({ n, label }: { n: number; label: string }) =>
+export const Badge = ({ n, label }: { n: number; label: string }) =>
   n > 0 ? (
     <span className="nav-badge" aria-label={`${n} ${label}`}>
       {n > 99 ? "99+" : n}
