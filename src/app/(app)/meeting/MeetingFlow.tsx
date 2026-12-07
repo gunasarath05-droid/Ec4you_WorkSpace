@@ -14,7 +14,6 @@ import { ButtonLoader, PlayOnce } from "@/components/Anim";
 import { Select } from "@/components/Select";
 
 type Step = 1 | 2;
-const STEPS = ["Client & Task", "Today’s List"] as const;
 const CLIENT_COLORS = ["#3B6FD8", "#0369A1", "#047857", "#B91C1C", "#B45309", "#6D28D9", "#475569"];
 
 type Props = {
@@ -28,8 +27,6 @@ export function MeetingFlow({ member, team, clients }: Props) {
   const [step, setStep] = useState<Step>(1);
   const [clientId, setClientId] = useState("");
   const [clientQuery, setClientQuery] = useState("");
-  // Phones: after a client is picked, the long list folds to just that client ("Change" reopens it).
-  const [folded, setFolded] = useState(false);
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
   const [workType, setWorkType] = useState("");
@@ -48,7 +45,6 @@ export function MeetingFlow({ member, team, clients }: Props) {
 
   function resetTaskForm() {
     setClientId("");
-    setFolded(false);
     setTitle("");
     setDetails("");
     setWorkType("");
@@ -77,37 +73,21 @@ export function MeetingFlow({ member, team, clients }: Props) {
 
   return (
     <section className="panel flow" aria-live="polite">
-      <ol className="stepper" aria-label="Progress">
-        {STEPS.map((label, i) => {
-          const n = (i + 1) as Step;
-          const done = n < step;
-          const current = n === step;
-          return (
-            <li key={label} className={current ? "step current" : done ? "step done" : "step"} aria-current={current ? "step" : undefined}>
-              {done ? <IconCheck size={14} className="step-check" /> : <span className="step-num">{n}</span>}
-              {label}
-            </li>
-          );
-        })}
-      </ol>
-
       {step === 1 && (
         <form className="flow-body task-layout" onSubmit={submit}>
-          <fieldset className={folded && client ? "client-col folded" : "client-col"}>
+          <fieldset className="client-col">
             <legend className="h-light h-sm">Client name</legend>
-            <label className="search-pill bordered">
+            {/* Phones: a searchable dropdown instead of the long card list. */}
+            <div className="m-show">
+              <Select label="Client" placeholder="Select client" value={clientId} options={clients.map((c) => ({ value: c.id, label: c.name }))} onChange={setClientId} searchable />
+            </div>
+            <label className="search-pill bordered m-hide">
               <IconSearch size={16} />
               <input type="search" placeholder="Search client" value={clientQuery} onChange={(e) => setClientQuery(e.target.value)} aria-label="Search client" />
             </label>
-            <div className="client-list">
+            <div className="client-list m-hide">
               {shownClients.map((c, i) => (
-                <button key={c.id} type="button" className="select-card row-card compact" aria-pressed={c.id === clientId} onClick={() => {
-                    setClientId(c.id);
-                    if (window.matchMedia("(max-width: 720px)").matches) {
-                      setFolded(true);
-                      requestAnimationFrame(() => document.getElementById("task-form")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-                    }
-                  }}>
+                <button key={c.id} type="button" className="select-card row-card compact" aria-pressed={c.id === clientId} onClick={() => setClientId(c.id)}>
                   <Avatar name={c.name} color={CLIENT_COLORS[i % CLIENT_COLORS.length]!} size={36} square />
                   <span className="grow left min0">
                     <span className="card-title sm block ellipsis">{c.name}</span>
@@ -117,14 +97,9 @@ export function MeetingFlow({ member, team, clients }: Props) {
                 </button>
               ))}
             </div>
-            {folded && client ? (
-              <button type="button" className="btn btn-secondary btn-sm change-client" onClick={() => setFolded(false)}>
-                Change client
-              </button>
-            ) : null}
           </fieldset>
 
-          <div className="form-col" id="task-form">
+          <div className="form-col">
             <div>
               <h2 className="h-light h-md">What will you work on today?</h2>
               <p className="muted">

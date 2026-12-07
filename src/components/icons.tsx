@@ -107,3 +107,14 @@ export const IconContent = (p: P) => (
     <path d="M10 12.5v4l3.5-2-3.5-2z" />
   </Base>
 );
+export const IconSend = (p: P) => (
+  <Base {...p}>
+    <path d="M4 12 20 4l-4 16-4-7-8-1z" />
+    <path d="m12 13 8-9" />
+  </Base>
+);
+export const IconBack = (p: P) => (
+  <Base {...p}>
+    <path d="M15 5l-7 7 7 7" />
+  </Base>
+);

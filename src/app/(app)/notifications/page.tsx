@@ -42,12 +42,12 @@ export default async function NotificationsPage() {
         {chatUnread ? (
           <Link href="/chat" className="notif notif-new">
             <span className="notif-kind">Chat</span>
-            <span className="grow">
+            <span className="grow notif-body">
               <span className="notif-title">
                 {chatUnread} unread {chatUnread === 1 ? "message" : "messages"}
               </span>
             </span>
-            <span className="small muted">Open chat →</span>
+            <span className="small muted notif-time">Open chat →</span>
           </Link>
         ) : null}
         {items.length === 0 && !chatUnread ? <p className="empty">No notifications yet. Reminders, holidays and changes made by an Admin show up here.</p> : null}
@@ -56,11 +56,11 @@ export default async function NotificationsPage() {
             const inner = (
               <>
                 <span className={`notif-kind kind-${n.kind}`}>{KIND_LABEL[n.kind]}</span>
-                <span className="grow min0">
+                <span className="grow min0 notif-body">
                   <span className="notif-title">{n.title}</span>
                   {n.body ? <span className="small muted block">{n.body}</span> : null}
                 </span>
-                <span className="small muted nowrap">
+                <span className="small muted nowrap notif-time">
                   {formatDate(n.createdAt)} · {formatTime(n.createdAt)}
                 </span>
               </>

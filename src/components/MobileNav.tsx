@@ -7,21 +7,24 @@ import { logout, type Badges } from "@/app/actions";
 import { Avatar } from "./Avatar";
 import { useBadges } from "./badges";
 import { InstallApp } from "./InstallApp";
-import { IconBell, IconCalendar, IconChat, IconContent, IconGrid, IconLogout, IconPlus, IconReport, IconShield, IconSun, IconUsers, IconX } from "./icons";
+import { IconBell, IconCalendar, IconChat, IconContent, IconGrid, IconLogout, IconReport, IconSun, IconUsers, IconX } from "./icons";
 
 /* Phone-only navigation (hidden above 720px by CSS): a bottom tab bar like a native app,
    with "More" opening a bottom sheet for everything else. */
 
 const TABS = [
   { href: "/meeting", label: "Today", Icon: IconSun },
-  { href: "/content", label: "Content", Icon: IconContent },
+  { href: "/team-tasks", label: "Team Tasks", Icon: IconUsers },
+  { href: "/self-report", label: "Self Report", Icon: IconReport },
   { href: "/chat", label: "Chat", Icon: IconChat, badge: "chat" as const },
-  { href: "/attendance", label: "Attendance", Icon: IconCalendar },
 ];
+
+/** Pages that don't get the floating "+ New task update" button (they have their own main action). */
+const NO_FAB = ["/meeting", "/content", "/chat"];
 
 const Count = ({ n }: { n: number }) => (n > 0 ? <span className="tab-badge">{n > 99 ? "99+" : n}</span> : null);
 
-export function MobileTabBar({ user, isAdmin, badges: initial }: { user: { name: string; teamName: string; color: string }; isAdmin: boolean; badges: Badges }) {
+export function MobileTabBar({ user, badges: initial }: { user: { name: string; teamName: string; color: string }; badges: Badges }) {
   const pathname = usePathname();
   const badges = useBadges(initial);
   const [more, setMore] = useState(false);
@@ -50,12 +53,19 @@ export function MobileTabBar({ user, isAdmin, badges: initial }: { user: { name:
           <span className="tab-label">More</span>
         </button>
       </nav>
-      <MoreSheet open={more} onClose={() => setMore(false)} user={user} isAdmin={isAdmin} notifications={badges.notifications} />
+      {NO_FAB.some((p) => pathname.startsWith(p)) ? null : (
+        <Link href="/meeting" className="btn fab-btn fab-new" aria-label="New task update" title="New task update">
+          <span className="fab-plus" aria-hidden="true">
+            +
+          </span>
+        </Link>
+      )}
+      <MoreSheet open={more} onClose={() => setMore(false)} user={user} notifications={badges.notifications} />
     </>
   );
 }
 
-function MoreSheet({ open, onClose, user, isAdmin, notifications }: { open: boolean; onClose: () => void; user: { name: string; teamName: string; color: string }; isAdmin: boolean; notifications: number }) {
+function MoreSheet({ open, onClose, user, notifications }: { open: boolean; onClose: () => void; user: { name: string; teamName: string; color: string }; notifications: number }) {
   const ref = useRef<HTMLDialogElement>(null);
   const pathname = usePathname();
 
@@ -70,11 +80,8 @@ function MoreSheet({ open, onClose, user, isAdmin, notifications }: { open: bool
 
   const links = [
     { href: "/notifications", label: "Notifications", Icon: IconBell, count: notifications },
-    { href: "/dashboard", label: "Dashboard", Icon: IconGrid },
-    { href: "/team-tasks", label: "Team Tasks", Icon: IconUsers },
-    { href: "/self-report", label: "Self Task Report", Icon: IconReport },
-    { href: "/meeting", label: "New Task Update", Icon: IconPlus },
-    ...(isAdmin ? [{ href: "/admin", label: "Admin", Icon: IconShield }] : []),
+    { href: "/content", label: "Content Calendar", Icon: IconContent },
+    { href: "/attendance", label: "Attendance", Icon: IconCalendar },
   ];
 
   return (
@@ -92,12 +99,11 @@ function MoreSheet({ open, onClose, user, isAdmin, notifications }: { open: bool
           </button>
         </div>
         <ul className="sheet-list">
-          {links.map(({ href, label, Icon, count }) => (
+          {links.map(({ href, label, Icon}) => (
             <li key={href + label}>
-              <Link href={href} className={pathname.startsWith(href) && href !== "/meeting" ? "sheet-item active" : "sheet-item"} onClick={onClose}>
+              <Link href={href} className={pathname.startsWith(href) ? "sheet-item active" : "sheet-item"} onClick={onClose}>
                 <Icon size={20} />
                 <span className="grow">{label}</span>
-                {count ? <span className="nav-badge">{count > 99 ? "99+" : count}</span> : null}
               </Link>
             </li>
           ))}

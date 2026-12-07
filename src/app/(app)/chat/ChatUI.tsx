@@ -4,7 +4,16 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Avatar } from "@/components/Avatar";
 import type { WireMessage } from "@/lib/chat";
-import { formatTime } from "@/lib/time";
+import { dateKey, formatTime, shiftDateKey } from "@/lib/time";
+import { IconBack, IconSend } from "@/components/icons";
+
+/** WhatsApp-style time for the chat list: "11:48 am" today, "Yesterday" before that. */
+function listTime(iso: string) {
+  const day = dateKey(new Date(iso));
+  const today = dateKey();
+  if (day === today) return formatTime(iso);
+  return day === shiftDateKey(today, -1) ? "Yesterday" : formatTime(iso);
+}
 
 export type Room = { id: string; title: string; subtitle: string; color: string; kind: "team" | "dm" };
 
@@ -131,17 +140,22 @@ export function ChatUI({
             const n = unread[r.id] ?? 0;
             return (
               <li key={r.id}>
-                <Link href={`/chat?room=${encodeURIComponent(r.id)}`} className={r.id === selected ? "chat-room active" : "chat-room"} aria-current={r.id === selected ? "page" : undefined}>
-                  <Avatar name={r.title} color={r.color} size={36} square={r.kind === "team"} />
-                  <span className="grow min0">
-                    <span className="chat-room-title ellipsis block">{r.title}</span>
-                    <span className="small muted ellipsis block">{lm ? `${lm.from === me.id ? "You: " : r.kind === "team" ? `${(names[lm.from] ?? "").split(" ")[0]}: ` : ""}${lm.text}` : r.subtitle}</span>
-                  </span>
-                  {n ? (
-                    <span className="nav-badge" aria-label={`${n} unread`}>
-                      {n > 99 ? "99+" : n}
+                <Link href={`/chat?room=${encodeURIComponent(r.id)}`} className={`chat-room${r.id === selected ? " active" : ""}${n ? " has-unread" : ""}`} aria-current={r.id === selected ? "page" : undefined}>
+                  <Avatar name={r.title} color={r.color} size={46} />
+                  <span className="chat-row">
+                    <span className="chat-row-line">
+                      <span className="chat-room-title ellipsis">{r.title}</span>
+                      {lm ? <span className="chat-time">{listTime(lm.at)}</span> : null}
                     </span>
-                  ) : null}
+                    <span className="chat-row-line">
+                      <span className="chat-preview ellipsis">{lm ? `${lm.from === me.id ? "You: " : r.kind === "team" ? `${(names[lm.from] ?? "").split(" ")[0]}: ` : ""}${lm.text}` : r.subtitle}</span>
+                      {n ? (
+                        <span className="chat-count" aria-label={`${n} unread`}>
+                          {n > 99 ? "99+" : n}
+                        </span>
+                      ) : null}
+                    </span>
+                  </span>
                 </Link>
               </li>
             );
@@ -153,10 +167,10 @@ export function ChatUI({
         {room ? (
           <>
             <header className="chat-head">
-              <Link href="/chat" className="link-btn chat-back">
-                ← Chats
+              <Link href="/chat" className="chat-back" aria-label="Back to chats">
+                <IconBack size={22} />
               </Link>
-              <Avatar name={room.title} color={room.color} size={34} square={room.kind === "team"} />
+              <Avatar name={room.title} color={room.color} size={38} />
               <div className="grow min0">
                 <div className="card-title sm ellipsis">{room.title}</div>
                 <div className="small muted">{room.kind === "team" ? "Everyone in your team" : room.subtitle}</div>
@@ -180,8 +194,10 @@ export function ChatUI({
                 return (
                   <div key={m.id} className={mine ? "msg msg-mine" : "msg"}>
                     {showName ? <div className="msg-name">{names[m.from] ?? "Unknown"}</div> : null}
-                    <div className="msg-bubble">{m.text}</div>
-                    <div className="msg-time">{formatTime(m.at)}</div>
+                    <div className="msg-bubble">
+                      {m.text}
+                      <span className="msg-time">{formatTime(m.at)}</span>
+                    </div>
                   </div>
                 );
               })}
@@ -205,8 +221,9 @@ export function ChatUI({
                   }
                 }}
               />
-              <button type="submit" className="btn" disabled={sending || !text.trim()}>
-                {sending ? "Sending…" : "Send"}
+              <button type="submit" className="btn chat-send" disabled={sending || !text.trim()} aria-label={sending ? "Sending" : "Send"}>
+                <IconSend size={20} />
+                <span className="chat-send-text">{sending ? "Sending…" : "Send"}</span>
               </button>
             </form>
             {error ? (

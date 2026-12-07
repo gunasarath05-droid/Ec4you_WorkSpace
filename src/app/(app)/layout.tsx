@@ -37,7 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <Sidebar user={{ name: me.name, teamName: team.name, color: team.color }} isAdmin={isAdminEmail(me.email)} badges={badges} />
         <main className="content">{children}</main>
       </div>
-      <MobileTabBar user={{ name: me.name, teamName: team.name, color: team.color }} isAdmin={isAdminEmail(me.email)} badges={badges} />
+      <MobileTabBar user={{ name: me.name, teamName: team.name, color: team.color }} badges={badges} />
     </div>
   );
 }

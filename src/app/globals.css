@@ -446,24 +446,6 @@ p {
 .flow-footer { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; margin-top: auto; }
 .flow-footer.end { justify-content: flex-end; }
 
-.stepper {
-  list-style: none;
-  margin: 0;
-  padding: 4px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  align-self: flex-start;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 13px;
-}
-.step { display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; color: var(--muted); }
-.step.done { color: var(--ink); }
-.step.current { background: var(--dark); color: #fff; font-weight: 500; }
-.step-num { font-weight: 600; }
-.step-check { color: var(--green); }
 
 .select-card {
   display: flex;
@@ -974,12 +956,23 @@ a.notif:hover { border-color: #cbd5e1; }
 
 /* ---------- chat ---------- */
 .chat { display: flex; gap: 16px; min-height: 480px; }
-.chat-rooms { flex: 0 0 290px; padding: 10px; overflow-y: auto; min-height: 0; }
-.chat-rooms ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-.chat-room { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 14px; color: var(--ink-2); text-decoration: none; min-width: 0; }
+.chat-rooms { flex: 0 0 310px; padding: 6px; overflow-y: auto; min-height: 0; }
+.chat-rooms ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+/* Chat list rows, WhatsApp style: name + time, last message + unread count; hairline between rows. */
+.chat-room { display: flex; align-items: center; gap: 12px; padding: 0 10px; border-radius: 12px; color: var(--ink-2); text-decoration: none; min-width: 0; }
+.chat-room > :first-child { flex: none; border-radius: 50%; }
 .chat-room:hover { background: #f8fafc; }
 .chat-room.active { background: var(--blue-soft); }
-.chat-room-title { color: var(--ink); font-weight: 500; font-size: 14px; }
+.chat-row { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 70px; border-bottom: 1px solid #eef2f7; }
+.chat-rooms li:last-child .chat-row { border-bottom: 0; }
+.chat-row-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.chat-row-line > .ellipsis { flex: 1; min-width: 0; }
+.chat-room-title { color: var(--ink); font-weight: 600; font-size: 15px; }
+.chat-time { flex: none; font-size: 12px; color: var(--muted); }
+.chat-preview { font-size: 13.5px; color: var(--muted); }
+.chat-count { flex: none; min-width: 21px; height: 21px; padding: 0 6px; border-radius: 999px; background: #25d366; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+.has-unread .chat-time { color: #1da851; font-weight: 600; }
+.has-unread .chat-preview { color: var(--ink-2); }
 .chat-thread { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; }
 .chat-head { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .chat-back { display: none; }
@@ -987,9 +980,13 @@ a.notif:hover { border-color: #cbd5e1; }
 .msg { display: flex; flex-direction: column; align-items: flex-start; max-width: 75%; }
 .msg-mine { align-self: flex-end; align-items: flex-end; }
 .msg-name { font-size: 12px; font-weight: 600; color: var(--muted); margin: 6px 0 2px 4px; }
-.msg-bubble { padding: 8px 12px; border-radius: 16px 16px 16px 4px; background: #f1f5f9; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
-.msg-mine .msg-bubble { background: var(--dark); color: #fff; border-radius: 16px 16px 4px 16px; }
-.msg-time { font-size: 10.5px; color: var(--muted); margin: 2px 6px 0; }
+.msg-bubble { padding: 7px 10px 7px 12px; border-radius: 14px 14px 14px 4px; background: #f1f5f9; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
+.msg-mine .msg-bubble { background: var(--dark); color: #fff; border-radius: 14px 14px 4px 14px; }
+/* Time sits inside the bubble, bottom-right (floats so short messages stay on one line). */
+.msg-time { float: right; margin: 6px 0 -3px 10px; font-size: 11px; line-height: 1; color: var(--muted); white-space: nowrap; }
+.msg-mine .msg-time { color: rgba(255, 255, 255, 0.7); }
+.chat-send-text { display: none; }
+.chat-send { width: 46px; padding: 0; border-radius: 50%; flex: none; }
 .chat-compose { display: flex; gap: 8px; align-items: flex-end; }
 .chat-input { flex: 1; min-height: 46px; max-height: 140px; resize: vertical; padding-top: 12px; }
 .chat-hint { margin: 0; }
@@ -1002,9 +999,30 @@ a.notif:hover { border-color: #cbd5e1; }
   .chat-rooms { flex: none; }
   .chat-open .chat-rooms { display: none; }
   .chat:not(.chat-open) .chat-thread { display: none; }
-  .chat-thread { min-height: 70vh; }
-  .chat-back { display: inline-block; }
-  .msg { max-width: 88%; }
+  .msg { max-width: 85%; }
+
+  /* Chat list: full-width rows like WhatsApp. */
+  .chat-rooms { padding: 4px 2px; }
+  .chat-room { padding: 0 12px; border-radius: 0; }
+  .chat-room:active { background: #f1f5f9; }
+
+  /* Open chat: fills the screen between the top bar and the tab bar; page title hidden. */
+  .content:has(.chat-open) > .page-header { display: none; }
+  .chat-open .chat-thread { height: calc(100dvh - 160px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 380px; padding: 0; gap: 0; overflow: hidden; }
+  .chat-head { padding: 8px 12px 8px 4px; gap: 8px; border-bottom: 1px solid var(--line); }
+  .chat-head > a + * { border-radius: 50%; }
+  .chat-back { display: grid; place-items: center; width: 40px; height: 44px; color: var(--ink); border-radius: 12px; }
+  .chat-messages { padding: 12px 10px; gap: 4px; background: #efeae2; }
+  .msg-bubble { background: #fff; box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13); border-radius: 10px 10px 10px 2px; font-size: 15px; }
+  .msg-mine .msg-bubble { background: #d9fdd3; color: #111b21; border-radius: 10px 10px 2px 10px; }
+  .msg-mine .msg-time, .msg-time { color: #667781; }
+  .msg-name { color: #1da851; margin: 6px 0 2px 2px; }
+  .chat-compose { padding: 8px; background: #efeae2; }
+  .chat-input { border-radius: 24px; resize: none; min-height: 46px; }
+  .chat-send, .chat-send:disabled { width: 48px; min-height: 48px; height: 48px; background: #1da851; border-color: #1da851; color: #fff; }
+  .chat-send:disabled { opacity: 0.5; }
+  .chat-hint { display: none; }
+  .chat-open .form-error { padding: 0 12px 8px; background: #efeae2; margin: 0; }
 }
 
 /* ---------- content calendar ---------- */
@@ -1192,9 +1210,8 @@ a.notif:hover { border-color: #cbd5e1; }
 @media (prefers-reduced-motion: reduce) { .sheet[open], .dialog[open] { animation: none; } .tab-icon { transition: none; } }
 
 /* ---------- phone: page layouts (cards instead of wide tables, agenda instead of month grids) ---------- */
-.m-show, .fab-plus, .change-client { display: none; }
+.m-show, .fab-plus, .fab-new { display: none; }
 .att-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 4px; }
-#task-form { scroll-margin-top: 72px; }
 
 @media (max-width: 720px) {
   .m-hide { display: none !important; }
@@ -1208,7 +1225,7 @@ a.notif:hover { border-color: #cbd5e1; }
   .tabs .tab[aria-label] { min-width: 44px; justify-content: center; }
   .btn-sm { min-height: 40px; }
   .search-pill { min-height: 46px; }
-  .chat-back, .link-end, .progress-name, .row-between > a.small { display: inline-flex; align-items: center; min-height: 44px; }
+  .link-end, .progress-name, .row-between > a.small { display: inline-flex; align-items: center; min-height: 44px; }
 
   /* Compact page headers; filter dropdowns take the full width. */
   .h-xl { font-size: 24px; }
@@ -1257,25 +1274,23 @@ a.notif:hover { border-color: #cbd5e1; }
   .agenda-date.today { color: var(--blue-ink); }
   .ce-list { overflow: visible; }
   .fab-btn { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 35; width: 58px; height: 58px; min-height: 58px; padding: 0; border-radius: 20px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28); }
+  .fab-new { display: inline-flex; }
   .fab-plus { display: block; font-size: 30px; font-weight: 300; line-height: 1; }
   .fab-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .content:has(.fab-btn) { padding-bottom: 72px; }
+  .content:has(.fab-btn), .app-bg:has(.fab-new) .content { padding-bottom: 72px; }
   .att-legend { gap: 4px 0; }
   .ce-pills .st { font-size: 12px; }
   /* Filter chip rows inside cards: one swipeable line. */
   .card .row-between .tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; margin: 0 -4px; padding: 2px 4px; }
   .card .row-between .tabs::-webkit-scrollbar { display: none; }
 
-  /* Morning Meeting: shorter client list that folds once a client is picked; Submit stays in reach. */
-  .client-list { max-height: 330px; }
-  .client-col.folded .search-pill, .client-col.folded .select-card:not([aria-pressed="true"]) { display: none; }
-  .client-col.folded .client-list { max-height: none; overflow: visible; }
-  .client-col.folded .change-client { display: inline-flex; align-self: flex-start; }
+  /* Morning Meeting: client is a dropdown on phones; Submit stays in reach. */
+  .client-col .m-show .sel-btn { width: 100%; max-width: none; }
   .auto-time { display: none; }
   .form-col > .flow-footer { position: sticky; bottom: calc(70px + env(safe-area-inset-bottom)); z-index: 2; padding: 14px 0 6px; background: linear-gradient(to bottom, rgba(252, 253, 254, 0), #fcfdfe 35%); }
   .form-col > .flow-footer .btn { flex: 1; min-height: 50px; }
 
-  /* Attendance: colour-only month grid that fits the screen; the days are listed below it. */
+  /* Attendance: colour-only month grid that fits the screen, with a colour key below. */
   .cal { min-width: 0; }
   .cal-row, .cal-grid { gap: 4px; }
   .cal-head { padding: 0 0 4px; text-align: center; font-size: 12px; }
@@ -1291,10 +1306,12 @@ a.notif:hover { border-color: #cbd5e1; }
   .cal-cell[data-att="att-off"] .cal-day { color: #94a3b8; font-weight: 500; }
   .cal-cell.cal-today { border-color: var(--blue); }
   .m-show.att-key { display: flex; margin-top: 12px; }
-  .att-days { list-style: none; margin: 8px 0 0; padding: 0; }
-  .att-day { display: flex; align-items: center; gap: 10px; min-height: 48px; border-bottom: 1px solid #f1f5f9; }
-  .att-day:last-child { border-bottom: 0; }
-  .att-day-date { color: var(--ink); font-weight: 500; white-space: nowrap; }
-  .att-day-note { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .att-day .att { font-size: 12px; }
+
+  /* Notifications: badge + time on top, the message gets the full width below. */
+  .notif { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "kind time" "body body"; gap: 6px 10px; align-items: center; padding: 14px; }
+  .notif-kind { grid-area: kind; justify-self: start; font-size: 12px; }
+  .notif-time { grid-area: time; justify-self: end; font-size: 12.5px; }
+  .notif-body { grid-area: body; }
+  .notif-title { font-size: 15px; line-height: 1.35; }
+  .notif-body .block { margin-top: 2px; line-height: 1.4; }
 }
