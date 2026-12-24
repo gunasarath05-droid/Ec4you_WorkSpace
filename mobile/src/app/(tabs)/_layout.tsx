@@ -1,50 +1,81 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
-import { router, Tabs } from "expo-router";
-import { Pressable, View } from "react-native";
-import { CountBadge } from "../../components/ui";
+import type { BottomTabBarProps } from "expo-router/tabs";
+import { Tabs } from "expo-router";
+import { Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Icon, type IconName } from "../../components/Icon";
 import { useSession } from "../../lib/session";
 import { C } from "../../lib/theme";
 
-type Icon = keyof typeof Ionicons.glyphMap;
-const icon =
-  (on: Icon, off: Icon) =>
-  ({ color, focused }: { color: import("react-native").ColorValue; focused: boolean }) => <Ionicons name={focused ? on : off} size={24} color={color as string} />;
+const TABS: Record<string, { label: string; icon: IconName }> = {
+  index: { label: "Today", icon: "today" },
+  team: { label: "Team", icon: "team" },
+  self: { label: "My report", icon: "report" },
+  chat: { label: "Chat", icon: "chat" },
+  more: { label: "More", icon: "more" },
+};
 
-/** Bell in the top bar of every tab, with the unread count. */
-function Bell() {
+/** Tab bar from the design: white, rounded top, active tab = orange icon in a soft orange pill. */
+function TabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
+  const insets = useSafeAreaInsets();
   const { badges } = useSession();
   return (
-    <Pressable onPress={() => router.push("/notifications")} accessibilityRole="button" accessibilityLabel={badges.notifications ? `Notifications, ${badges.notifications} unread` : "Notifications"} hitSlop={8} style={{ marginRight: 12, padding: 6 }}>
-      <Ionicons name="notifications-outline" size={24} color={C.ink} />
-      {badges.notifications ? (
-        <View style={{ position: "absolute", top: 0, right: 0 }}>
-          <CountBadge n={badges.notifications} />
-        </View>
-      ) : null}
-    </Pressable>
+    <View
+      style={{
+        flexDirection: "row",
+        backgroundColor: C.surface,
+        borderTopLeftRadius: 28,
+        borderTopRightRadius: 28,
+        paddingTop: 10,
+        paddingBottom: Math.max(insets.bottom, 10),
+        paddingHorizontal: 8,
+        shadowColor: "#1F2330",
+        shadowOpacity: 0.08,
+        shadowRadius: 20,
+        shadowOffset: { width: 0, height: -4 },
+        elevation: 12,
+      }}
+    >
+      {state.routes.map((route, i) => {
+        const tab = TABS[route.name];
+        if (!tab) return null;
+        const on = state.index === i;
+        const count = route.name === "chat" ? badges.chat : 0;
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={count ? `${tab.label}, ${count} unread` : tab.label}
+            onPress={() => {
+              const e = emitter.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+              if (!on && !e.defaultPrevented) navigateToTab(route.key);
+            }}
+            style={{ flex: 1, alignItems: "center", gap: 4, minHeight: 48 }}
+          >
+            <View style={{ width: 48, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? C.orangeSoft : "transparent" }}>
+              <Icon name={tab.icon} size={24} tone={on ? "active" : "muted"} />
+              {count ? (
+                <View style={{ position: "absolute", top: -2, right: 2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: C.orange, alignItems: "center", justifyContent: "center", borderWidth: 2, borderColor: C.surface }}>
+                  <Text style={{ color: "#fff", fontSize: 10, fontWeight: "800" }}>{count > 99 ? "99+" : count}</Text>
+                </View>
+              ) : null}
+            </View>
+            <Text style={{ fontSize: 11.5, fontWeight: on ? "700" : "500", color: on ? C.orangeInk : C.muted }}>{tab.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 
 export default function TabLayout() {
-  const { badges } = useSession();
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: C.blueInk,
-        tabBarInactiveTintColor: C.muted,
-        tabBarLabelStyle: { fontSize: 11.5, fontWeight: "600" },
-        tabBarStyle: { backgroundColor: C.surface, borderTopColor: C.line, height: 64, paddingTop: 6 },
-        headerStyle: { backgroundColor: C.surface },
-        headerTitleStyle: { color: C.ink, fontWeight: "600", fontSize: 20 },
-        headerShadowVisible: false,
-        headerRight: () => <Bell />,
-      }}
-    >
-      <Tabs.Screen name="index" options={{ title: "Today", headerTitle: "Morning Meeting", tabBarIcon: icon("sunny", "sunny-outline") }} />
-      <Tabs.Screen name="team" options={{ title: "Team Tasks", tabBarIcon: icon("people", "people-outline") }} />
-      <Tabs.Screen name="self" options={{ title: "Self Report", headerTitle: "Self Task Report", tabBarIcon: icon("document-text", "document-text-outline") }} />
-      <Tabs.Screen name="chat" options={{ title: "Chat", tabBarIcon: icon("chatbubble-ellipses", "chatbubble-ellipses-outline"), tabBarBadge: badges.chat || undefined, tabBarBadgeStyle: { backgroundColor: C.wa, fontSize: 11 } }} />
-      <Tabs.Screen name="more" options={{ title: "More", tabBarIcon: icon("grid", "grid-outline") }} />
+    <Tabs tabBar={(p) => <TabBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg } }}>
+      <Tabs.Screen name="index" />
+      <Tabs.Screen name="team" />
+      <Tabs.Screen name="self" />
+      <Tabs.Screen name="chat" />
+      <Tabs.Screen name="more" />
     </Tabs>
   );
 }

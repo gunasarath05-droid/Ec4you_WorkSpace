@@ -1,5 +1,5 @@
 import { createHmac, createHash, timingSafeEqual } from "crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { getCurrentMember } from "./auth";
 import type { Member } from "./types";
 
@@ -8,9 +8,12 @@ import type { Member } from "./types";
  * AND they unlocked the panel with ADMIN_PASSWORD in this browser.
  * Sign-in is email-only, so the password is what actually protects the panel:
  * the unlock cookie is signed with it and can't be made up without knowing it.
+ * The mobile app gets the same signed value from POST /api/mobile/admin/unlock and
+ * sends it back as the "X-EC4U-Admin" header (it has no cookies).
  */
 
 const COOKIE = "ec4u_admin";
+const HEADER = "x-ec4u-admin";
 const SESSION_MS = 12 * 60 * 60 * 1000; // unlock lasts 12 hours
 
 const adminEmails = () =>
@@ -41,10 +44,13 @@ export async function getAdminState(): Promise<AdminState> {
   const me = await getCurrentMember();
   if (!me || !isAdminEmail(me.email)) return { state: "not-admin" };
   if (password().length < 8) return { state: "not-configured", me };
-  const raw = (await cookies()).get(COOKIE)?.value ?? "";
-  const [memberId, exp, sig] = raw.split(".");
-  const valid = memberId === me.id && Number(exp) > Date.now() && sig !== undefined && safeEqual(sig, sign(`${memberId}.${exp}`));
-  return { state: valid ? "unlocked" : "locked", me };
+  const valid = (raw: string) => {
+    const [memberId, exp, sig] = raw.split(".");
+    return memberId === me.id && Number(exp) > Date.now() && sig !== undefined && safeEqual(sig, sign(`${memberId}.${exp}`));
+  };
+  const cookie = (await cookies()).get(COOKIE)?.value ?? "";
+  const header = (await headers()).get(HEADER) ?? "";
+  return { state: valid(cookie) || valid(header) ? "unlocked" : "locked", me };
 }
 
 /* ---------- unlocking ---------- */
@@ -53,7 +59,8 @@ const attempts: Map<string, { count: number; since: number }> = ((globalThis as 
 const MAX_ATTEMPTS = 5;
 const WINDOW_MS = 10 * 60 * 1000;
 
-export async function unlockAdmin(given: string): Promise<{ ok: true } | { ok: false; error: string }> {
+/** Checks the admin password. Website: sets the unlock cookie. Mobile (`asToken`): returns the value for the X-EC4U-Admin header instead. */
+export async function unlockAdmin(given: string, asToken = false): Promise<{ ok: true; token: string; expiresAt: number } | { ok: false; error: string }> {
   const s = await getAdminState();
   if (s.state === "not-admin") return { ok: false, error: "This account isn't an admin." };
   if (s.state === "not-configured") return { ok: false, error: "ADMIN_PASSWORD isn't set on the server yet." };
@@ -70,14 +77,16 @@ export async function unlockAdmin(given: string): Promise<{ ok: true } | { ok: f
   }
   attempts.delete(s.me.id);
   const exp = String(Date.now() + SESSION_MS);
-  (await cookies()).set(COOKIE, `${s.me.id}.${exp}.${sign(`${s.me.id}.${exp}`)}`, {
+  const token = `${s.me.id}.${exp}.${sign(`${s.me.id}.${exp}`)}`;
+  if (asToken) return { ok: true, token, expiresAt: Number(exp) };
+  (await cookies()).set(COOKIE, token, {
     httpOnly: true,
     sameSite: "strict",
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: SESSION_MS / 1000,
   });
-  return { ok: true };
+  return { ok: true, token: "", expiresAt: Number(exp) };
 }
 
 export async function lockAdmin() {

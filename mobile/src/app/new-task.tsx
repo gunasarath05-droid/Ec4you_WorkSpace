@@ -1,9 +1,9 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Banner, Button, Field, Muted, Picker } from "../components/ui";
+import { Icon } from "../components/Icon";
+import { Banner, Button, Chips, Field, Gradient, Header, Muted, Picker, RoundButton, Section, Segmented } from "../components/ui";
 import { api } from "../lib/api";
 import { useClients } from "../lib/clients";
 import { useSession } from "../lib/session";
@@ -23,16 +23,17 @@ export default function NewTask() {
   const [priority, setPriority] = useState<Priority>("Medium");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState(false);
+  const [posted, setPosted] = useState("");
+  const type = workType || team?.workTypes[0] || "";
 
   async function submit() {
-    if (!clientId) return setError("Pick a client before submitting.");
-    if (!title.trim()) return setError("Add a task title.");
+    if (!clientId) return setError("Pick a client before posting.");
+    if (!title.trim()) return setError("Add what you’re working on.");
     setBusy(true);
     setError("");
     try {
-      await api("/tasks", { body: { clientId, title, details, workType: workType || team?.workTypes[0] || "", priority } });
-      setDone(true);
+      await api("/tasks", { body: { clientId, title, details, workType: type, priority } });
+      setPosted(title.trim());
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -40,31 +41,36 @@ export default function NewTask() {
     }
   }
 
-  if (done) {
+  if (posted) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24, gap: 14, backgroundColor: C.bg }}>
-        <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: "#dcfce7", alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="checkmark" size={40} color={C.green} />
+      <View style={{ flex: 1, backgroundColor: C.bg, padding: 24, paddingTop: insets.top + 24, paddingBottom: Math.max(insets.bottom, 20) }}>
+        <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 14 }}>
+          <View style={{ width: 210, height: 210, borderRadius: 105, backgroundColor: "#FFE9DD", alignItems: "center", justifyContent: "center" }}>
+            <View style={{ width: 150, height: 150, borderRadius: 75, backgroundColor: "#FFD9C6", alignItems: "center", justifyContent: "center" }}>
+              <Gradient style={{ width: 100, height: 100, borderRadius: 50, alignItems: "center", justifyContent: "center" }}>
+                <Icon name="check" size={48} color="#fff" />
+              </Gradient>
+            </View>
+          </View>
+          <Text style={{ fontSize: 28, fontWeight: "800", color: C.ink, marginTop: 12 }} accessibilityRole="header">
+            Update posted!
+          </Text>
+          <Muted size={15} style={{ textAlign: "center", maxWidth: 300, lineHeight: 21 }}>
+            Your team can see “{posted}” in today’s meeting.
+          </Muted>
         </View>
-        <Text style={{ fontSize: 22, fontWeight: "600", color: C.ink }} accessibilityRole="header">
-          Update submitted
-        </Text>
-        <Muted size={14} style={{ textAlign: "center" }}>
-          Your team lead can see it in Team Tasks.
-        </Muted>
-        <View style={{ flexDirection: "row", gap: 10, marginTop: 8 }}>
+        <View style={{ gap: 12 }}>
           <Button
             title="Add another"
-            kind="secondary"
             onPress={() => {
-              setDone(false);
+              setPosted("");
               setTitle("");
               setDetails("");
               setClientId("");
               setPriority("Medium");
             }}
           />
-          <Button title="Done" onPress={() => router.back()} />
+          <Button title="Back to Today" kind="soft" onPress={() => router.back()} />
         </View>
       </View>
     );
@@ -72,41 +78,24 @@ export default function NewTask() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, backgroundColor: C.bg }}>
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 16 }} keyboardShouldPersistTaps="handled">
-        <Muted size={14}>
-          {me?.name} · {me?.teamName}
-        </Muted>
-        <Group label="Client">
-          <Picker label="Client" value={clientId} placeholder="Select client" options={clients.map((c) => ({ value: c.id, label: c.name }))} onChange={setClientId} searchable />
-        </Group>
-        <Field label="Task title" value={title} onChangeText={setTitle} placeholder="Diwali offer campaign – Instagram creatives" maxLength={120} />
-        <Field label="Work details" optional value={details} onChangeText={setDetails} placeholder="Any extra notes for your team lead" multiline maxLength={500} />
-        <View style={{ flexDirection: "row", gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Group label="Work type">
-              <Picker label="Work type" value={workType || team?.workTypes[0] || ""} options={(team?.workTypes ?? []).map((w) => ({ value: w, label: w }))} onChange={setWorkType} searchable={false} />
-            </Group>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Group label="Priority">
-              <Picker label="Priority" value={priority} options={["High", "Medium", "Low"].map((p) => ({ value: p, label: p }))} onChange={(v) => setPriority(v as Priority)} searchable={false} />
-            </Group>
-          </View>
-        </View>
+      <Header title="New update" left={<RoundButton icon="close" label="Close" onPress={() => router.back()} />} />
+      <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 6, paddingBottom: 20, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <Picker label="Client" icon="client" value={clientId} placeholder="Select client" options={clients.map((c) => ({ value: c.id, label: c.name }))} onChange={(v) => { setClientId(v); setError(""); }} searchable />
+        <Field label="What are you working on?" value={title} onChangeText={setTitle} placeholder="Homepage banner copy" maxLength={120} />
+        <Field label="Details" optional value={details} onChangeText={setDetails} placeholder="Any extra notes for your team lead" multiline maxLength={500} />
+        {team?.workTypes.length ? (
+          <>
+            <Section>Work type</Section>
+            <Chips wrap orange value={type} onChange={setWorkType} options={team.workTypes.map((w) => ({ value: w, label: w }))} />
+          </>
+        ) : null}
+        <Section>Priority</Section>
+        <Segmented dark label="Priority" value={priority} onChange={setPriority} options={(["Low", "Medium", "High"] as Priority[]).map((p) => ({ value: p, label: p }))} />
         {error ? <Banner text={error} /> : null}
       </ScrollView>
-      <View style={{ padding: 16, paddingBottom: Math.max(insets.bottom, 16), backgroundColor: C.bg, borderTopWidth: 1, borderTopColor: C.line }}>
-        <Button title="Submit update" onPress={submit} busy={busy} />
+      <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 16) }}>
+        <Button title="Post update" onPress={submit} busy={busy} />
       </View>
     </KeyboardAvoidingView>
-  );
-}
-
-function Group({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={{ fontSize: 14, fontWeight: "600", color: C.ink2 }}>{label}</Text>
-      {children}
-    </View>
   );
 }

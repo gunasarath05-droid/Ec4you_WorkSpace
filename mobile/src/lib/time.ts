@@ -42,7 +42,27 @@ export function listTime(iso: string): string {
 export const initials = (name: string) =>
   name
     .split(/\s+/)
+    .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ""))
     .filter(Boolean)
     .slice(0, 2)
     .map((w) => w[0]!.toUpperCase())
     .join("") || "?";
+
+/** "Good morning" / "Good afternoon" / "Good evening" by India time. */
+export function greeting(): string {
+  const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", hour12: false }).format(new Date()));
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
+/** "Thu" + "24" for date strips. */
+export function dayParts(key: string): { wd: string; d: number; mon: string } {
+  const dt = new Date(`${key}T12:00:00+05:30`);
+  return {
+    wd: new Intl.DateTimeFormat("en-IN", { timeZone: TZ, weekday: "short" }).format(dt),
+    d: Number(key.slice(8)),
+    mon: new Intl.DateTimeFormat("en-IN", { timeZone: TZ, month: "short" }).format(dt).toUpperCase(),
+  };
+}
+
+/** "Sun, 27 Dec" (no year) for buttons and chips. */
+export const shortDate = (key: string) => formatDate(key, true).replace(/,? \d{4}$/, "");

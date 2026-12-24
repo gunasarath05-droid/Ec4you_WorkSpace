@@ -18,30 +18,29 @@ function RootStack() {
   if (!ready) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.bg }}>
-        <ActivityIndicator size="large" color={C.blue} />
+        <ActivityIndicator size="large" color={C.orange} />
       </View>
     );
   }
+  // Every screen draws its own header (components/ui Header), so the native one is off.
   return (
-    <Stack
-      screenOptions={{
-        headerStyle: { backgroundColor: C.surface },
-        headerTitleStyle: { color: C.ink, fontWeight: "600" },
-        headerTintColor: C.ink,
-        headerShadowVisible: false,
-        contentStyle: { backgroundColor: C.bg },
-      }}
-    >
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
       <Stack.Protected guard={!me}>
-        <Stack.Screen name="sign-in" options={{ headerShown: false }} />
+        <Stack.Screen name="sign-in" />
       </Stack.Protected>
       <Stack.Protected guard={Boolean(me)}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="new-task" options={{ title: "New task update", presentation: "modal" }} />
-        <Stack.Screen name="chat/[room]" options={{ headerShown: false }} />
-        <Stack.Screen name="notifications" options={{ title: "Notifications" }} />
-        <Stack.Screen name="content" options={{ title: "Content Calendar" }} />
-        <Stack.Screen name="attendance" options={{ title: "Attendance" }} />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="new-task" options={{ presentation: "modal" }} />
+        <Stack.Screen name="chat/[room]" />
+        <Stack.Screen name="notifications" />
+        <Stack.Screen name="content" />
+        <Stack.Screen name="attendance" />
+        <Stack.Protected guard={Boolean(me?.isAdmin)}>
+          <Stack.Screen name="admin/dashboard" />
+          <Stack.Screen name="admin/members" />
+          <Stack.Screen name="admin/clients" />
+          <Stack.Screen name="admin/holidays" />
+        </Stack.Protected>
       </Stack.Protected>
     </Stack>
   );

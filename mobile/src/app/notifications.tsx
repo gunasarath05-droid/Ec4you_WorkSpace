@@ -1,25 +1,32 @@
+import { router } from "expo-router";
 import { useEffect } from "react";
 import { Text, View } from "react-native";
-import { Card, Empty, Muted, Pill, Screen } from "../components/ui";
+import type { IconName } from "../components/Icon";
+import { Card, Empty, Header, IconTile, Muted, Screen, Section } from "../components/ui";
 import { api } from "../lib/api";
 import { useSession } from "../lib/session";
 import { C } from "../lib/theme";
-import { formatDate, formatTime } from "../lib/time";
+import { dateKey, listTime } from "../lib/time";
 import type { Notification } from "../lib/types";
 import { useLoad } from "../lib/useLoad";
 
-const KIND: Record<string, { label: string; bg: string; fg: string }> = {
-  reminder: { label: "Reminder", bg: "#fef3c7", fg: "#92400e" },
-  task_edited: { label: "Task edited", bg: "#dbeafe", fg: "#1e40af" },
-  task_deleted: { label: "Task deleted", bg: "#fee2e2", fg: "#991b1b" },
-  attendance_set: { label: "Attendance", bg: "#ede9fe", fg: "#5b21b6" },
-  holiday: { label: "Holiday", bg: "#ffedd5", fg: "#c2410c" },
+const KIND: Record<string, IconName> = {
+  reminder: "bell",
+  task_edited: "edit",
+  task_deleted: "close",
+  attendance_set: "attendance",
+  holiday: "holiday",
 };
 
 export default function Notifications() {
   const { refreshBadges } = useSession();
-  const { data, error, loading, refreshing, refresh } = useLoad<{ notifications: Notification[] }>("/notifications");
+  const { data, error, loading } = useLoad<{ notifications: Notification[] }>("/notifications");
   const items = data?.notifications ?? [];
+  const today = dateKey();
+  const groups = [
+    { label: "Today", list: items.filter((n) => dateKey(new Date(n.createdAt)) === today) },
+    { label: "Earlier", list: items.filter((n) => dateKey(new Date(n.createdAt)) !== today) },
+  ].filter((g) => g.list.length);
 
   // Opening the list marks everything read (like the website).
   useEffect(() => {
@@ -27,25 +34,28 @@ export default function Notifications() {
   }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Screen loading={loading && !data} error={error} refreshing={refreshing} onRefresh={refresh}>
-      {items.length === 0 && data ? <Empty icon="notifications-outline" text="No notifications yet. Reminders, holidays and changes made by an Admin show up here." /> : null}
-      {items.map((n) => {
-        const k = KIND[n.kind] ?? { label: n.kind, bg: "#f1f5f9", fg: C.ink2 };
-        return (
-          <Card key={n.id} style={[{ gap: 6 }, !n.readAt && { borderColor: "#fdd5c2", backgroundColor: "#fff8f4" }]}>
-            <View style={{ flexDirection: "row", alignItems: "center" }}>
-              <View style={{ flex: 1 }}>
-                <Pill text={k.label} bg={k.bg} fg={k.fg} />
-              </View>
-              <Muted size={12.5}>
-                {formatDate(n.createdAt)} · {formatTime(n.createdAt)}
-              </Muted>
-            </View>
-            <Text style={{ fontSize: 15.5, fontWeight: "600", color: C.ink }}>{n.title}</Text>
-            {n.body ? <Muted size={14}>{n.body}</Muted> : null}
-          </Card>
-        );
-      })}
-    </Screen>
+    <View style={{ flex: 1, backgroundColor: C.bg }}>
+      <Header title="Notifications" back={() => router.back()} />
+      <Screen loading={loading && !data} error={error}>
+        {items.length === 0 && data ? <Empty icon="bell" text="No notifications yet. Reminders, holidays and changes made by an Admin show up here." /> : null}
+        {groups.map((g) => (
+          <View key={g.label} style={{ gap: 12 }}>
+            <Section>{g.label}</Section>
+            {g.list.map((n) => (
+              <Card key={n.id} style={[{ flexDirection: "row", gap: 14, alignItems: "flex-start" }, !n.readAt && { borderWidth: 1.5, borderColor: C.orangeLine }]}>
+                <IconTile icon={KIND[n.kind] ?? "bell"} solid={n.kind === "reminder"} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <View style={{ flexDirection: "row", gap: 8 }}>
+                    <Text style={{ flex: 1, fontSize: 15, fontWeight: "700", color: C.ink }}>{n.title}</Text>
+                    <Muted size={12}>{listTime(n.createdAt)}</Muted>
+                  </View>
+                  {n.body ? <Muted size={13.5}>{n.body}</Muted> : null}
+                </View>
+              </Card>
+            ))}
+          </View>
+        ))}
+      </Screen>
+    </View>
   );
 }

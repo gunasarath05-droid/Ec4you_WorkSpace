@@ -1,9 +1,9 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Avatar } from "../../components/ui";
+import { Icon } from "../../components/Icon";
+import { Avatar, Gradient, RoundButton } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useSession } from "../../lib/session";
 import { C } from "../../lib/theme";
@@ -67,17 +67,15 @@ export default function ChatRoom() {
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, backgroundColor: C.waBg }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingTop: insets.top + 6, paddingBottom: 8, paddingHorizontal: 6, backgroundColor: C.surface, borderBottomWidth: 1, borderBottomColor: C.line }}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Back to chats" hitSlop={8} style={{ width: 40, height: 44, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="chevron-back" size={26} color={C.ink} />
-        </Pressable>
-        <Avatar name={title ?? ""} color={color} size={40} />
+    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} style={{ flex: 1, backgroundColor: C.bg }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingTop: insets.top + 8, paddingBottom: 12, paddingHorizontal: 20, backgroundColor: C.bg }}>
+        <RoundButton icon="back" label="Back to chats" onPress={() => router.back()} />
+        <Avatar name={title ?? ""} color={color} size={44} square />
         <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 17, fontWeight: "600", color: C.ink }} numberOfLines={1} accessibilityRole="header">
+          <Text style={{ fontSize: 17, fontWeight: "700", color: C.ink }} numberOfLines={1} accessibilityRole="header">
             {title}
           </Text>
-          <Text style={{ fontSize: 13, color: C.muted }} numberOfLines={1}>
+          <Text style={{ fontSize: 12.5, color: C.muted }} numberOfLines={1}>
             {kind === "team" ? "Everyone in your team" : subtitle}
           </Text>
         </View>
@@ -87,33 +85,40 @@ export default function ChatRoom() {
         ref={list}
         data={messages}
         keyExtractor={(m) => m.id}
-        contentContainerStyle={{ padding: 10, gap: 4, flexGrow: 1 }}
+        contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 10, gap: 6, flexGrow: 1 }}
         onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
         ListEmptyComponent={<Text style={{ textAlign: "center", color: C.muted, marginTop: 40 }}>No messages in the last 20 hours. Say hi!</Text>}
         renderItem={({ item: m, index }) => {
           const mine = m.from === me?.id;
           const showName = !mine && kind === "team" && messages[index - 1]?.from !== m.from;
           return (
-            <View style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "85%", marginTop: showName ? 6 : 0 }}>
-              {showName ? <Text style={{ color: C.wa, fontSize: 12.5, fontWeight: "600", marginLeft: 4, marginBottom: 2 }}>{names[m.from] ?? "Someone"}</Text> : null}
+            <View style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "82%", marginTop: showName ? 8 : 0 }}>
               <View
                 style={{
-                  backgroundColor: mine ? C.waBubble : C.surface,
-                  borderRadius: 10,
-                  borderBottomRightRadius: mine ? 2 : 10,
-                  borderBottomLeftRadius: mine ? 10 : 2,
-                  paddingHorizontal: 10,
-                  paddingTop: 6,
-                  paddingBottom: 5,
+                  backgroundColor: mine ? undefined : C.surface,
+                  borderRadius: 22,
+                  borderBottomRightRadius: mine ? 6 : 22,
+                  borderBottomLeftRadius: mine ? 22 : 6,
+                  overflow: "hidden",
+                  shadowColor: "#1F2330",
+                  shadowOpacity: 0.06,
+                  shadowRadius: 8,
+                  shadowOffset: { width: 0, height: 3 },
                   elevation: 1,
-                  shadowColor: "#0b141a",
-                  shadowOpacity: 0.12,
-                  shadowRadius: 1,
-                  shadowOffset: { width: 0, height: 1 },
                 }}
               >
-                <Text style={{ fontSize: 15.5, color: "#111b21", lineHeight: 21 }}>{m.text}</Text>
-                <Text style={{ alignSelf: "flex-end", fontSize: 11, color: "#667781", marginTop: 1 }}>{formatTime(m.at)}</Text>
+                {mine ? (
+                  <Gradient style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 8 }}>
+                    <Text style={{ fontSize: 15.5, color: "#fff", lineHeight: 21 }}>{m.text}</Text>
+                    <Text style={{ alignSelf: "flex-end", fontSize: 11, color: "rgba(255,255,255,0.85)", marginTop: 2 }}>{formatTime(m.at)}</Text>
+                  </Gradient>
+                ) : (
+                  <View style={{ paddingHorizontal: 14, paddingTop: 10, paddingBottom: 8 }}>
+                    {showName ? <Text style={{ color: C.orangeInk, fontSize: 12.5, fontWeight: "700", marginBottom: 2 }}>{names[m.from] ?? "Someone"}</Text> : null}
+                    <Text style={{ fontSize: 15.5, color: C.ink, lineHeight: 21 }}>{m.text}</Text>
+                    <Text style={{ alignSelf: "flex-end", fontSize: 11, color: C.muted, marginTop: 2 }}>{formatTime(m.at)}</Text>
+                  </View>
+                )}
               </View>
             </View>
           );
@@ -121,19 +126,21 @@ export default function ChatRoom() {
       />
 
       {error ? <Text style={{ color: C.danger, paddingHorizontal: 14, paddingBottom: 4 }}>{error}</Text> : null}
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, padding: 8, paddingBottom: Math.max(insets.bottom, 8) }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 10) }}>
         <TextInput
           value={text}
           onChangeText={setText}
           placeholder={`Message ${kind === "team" ? title : (title ?? "").split(" ")[0]}`}
-          placeholderTextColor="#94a3b8"
+          placeholderTextColor={C.faint}
           multiline
           maxLength={1000}
           accessibilityLabel="Message"
-          style={{ flex: 1, minHeight: 48, maxHeight: 130, backgroundColor: C.surface, borderRadius: 24, paddingHorizontal: 18, paddingTop: 13, paddingBottom: 13, fontSize: 16, color: C.ink }}
+          style={{ flex: 1, minHeight: 52, maxHeight: 130, backgroundColor: C.surface, borderRadius: 26, paddingHorizontal: 20, paddingTop: 15, paddingBottom: 15, fontSize: 16, color: C.ink, shadowColor: "#1F2330", shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 1 }}
         />
-        <Pressable onPress={send} disabled={!text.trim() || sending} accessibilityRole="button" accessibilityLabel="Send" style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: C.wa, alignItems: "center", justifyContent: "center", opacity: !text.trim() || sending ? 0.5 : 1 }}>
-          <Ionicons name="send" size={20} color="#fff" />
+        <Pressable onPress={send} disabled={!text.trim() || sending} accessibilityRole="button" accessibilityLabel="Send" style={{ opacity: !text.trim() || sending ? 0.5 : 1 }}>
+          <Gradient style={{ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center" }}>
+            <Icon name="send" size={22} color="#fff" />
+          </Gradient>
         </Pressable>
       </View>
     </KeyboardAvoidingView>

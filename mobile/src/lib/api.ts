@@ -8,17 +8,21 @@ import { Platform } from "react-native";
  */
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL || (Constants.expoConfig?.extra?.apiUrl as string) || "").replace(/\/$/, "");
 
-const KEY = "ec4u_token";
 // SecureStore is native-only; the web build (used for quick checks) falls back to localStorage.
-export const tokenStore = {
-  get: () => (Platform.OS === "web" ? Promise.resolve(globalThis.localStorage?.getItem(KEY) ?? null) : SecureStore.getItemAsync(KEY)),
-  set: (v: string) => (Platform.OS === "web" ? Promise.resolve(globalThis.localStorage?.setItem(KEY, v)) : SecureStore.setItemAsync(KEY, v)),
-  clear: () => (Platform.OS === "web" ? Promise.resolve(globalThis.localStorage?.removeItem(KEY)) : SecureStore.deleteItemAsync(KEY)),
-};
+const store = (key: string) => ({
+  get: () => (Platform.OS === "web" ? Promise.resolve(globalThis.localStorage?.getItem(key) ?? null) : SecureStore.getItemAsync(key)),
+  set: (v: string) => (Platform.OS === "web" ? Promise.resolve(globalThis.localStorage?.setItem(key, v)) : SecureStore.setItemAsync(key, v)),
+  clear: () => (Platform.OS === "web" ? Promise.resolve(globalThis.localStorage?.removeItem(key)) : SecureStore.deleteItemAsync(key)),
+});
+export const tokenStore = store("ec4u_token");
+/** Admin unlock (from /admin/unlock, valid 12 h), saved as "<token>|<expiresAt>". */
+export const adminStore = store("ec4u_admin");
 
 let token: string | null = null;
+let adminToken: string | null = null;
 let onSignedOut: () => void = () => {};
 export const setToken = (t: string | null) => (token = t);
+export const setAdminToken = (t: string | null) => (adminToken = t);
 export const setSignedOutHandler = (fn: () => void) => (onSignedOut = fn);
 
 export class ApiError extends Error {
@@ -40,7 +44,7 @@ export async function api<T = Record<string, unknown>>(path: string, opts: { met
   try {
     res = await fetch(url, {
       method: opts.method ?? (opts.body ? "POST" : "GET"),
-      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(adminToken ? { "X-EC4U-Admin": adminToken } : {}) },
       body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
     });
   } catch {

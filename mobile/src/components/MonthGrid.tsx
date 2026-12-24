@@ -11,7 +11,8 @@ export function monthDays(month: string): string[] {
 }
 
 /**
- * Monday-first month grid that fits a phone screen. `tone(date)` colours a day;
+ * Monday-first month grid of round day cells. `tone(date)` colours a day (a white
+ * background gets a red ring, used for missed days); today is orange, the selected day dark.
  * `onPress` makes days tappable (`enabled` can switch single days off).
  */
 export function MonthGrid({
@@ -37,21 +38,25 @@ export function MonthGrid({
   const rows = Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
 
   return (
-    <View style={{ gap: 5 }}>
-      <View style={{ flexDirection: "row", gap: 5 }}>
+    <View style={{ gap: 6 }}>
+      <View style={{ flexDirection: "row", gap: 6 }}>
         {WEEK.map((w, i) => (
-          <Text key={i} style={{ flex: 1, textAlign: "center", fontSize: 12.5, fontWeight: "600", color: C.muted }}>
+          <Text key={i} style={{ flex: 1, textAlign: "center", fontSize: 12, fontWeight: "600", color: C.muted }}>
             {w}
           </Text>
         ))}
       </View>
       {rows.map((row, r) => (
-        <View key={r} style={{ flexDirection: "row", gap: 5 }}>
+        <View key={r} style={{ flexDirection: "row", gap: 6 }}>
           {row.map((d, i) => {
             if (!d) return <View key={i} style={{ flex: 1, aspectRatio: 1 }} />;
             const t = tone?.(d);
             const on = enabled ? enabled(d) : Boolean(onPress);
             const isSel = selected === d;
+            const isToday = d === today;
+            const ring = t?.bg === "#FFFFFF";
+            const bg = isSel ? C.ink : isToday ? C.orange : (t?.bg ?? (onPress ? C.soft : "transparent"));
+            const fg = isSel || isToday ? "#fff" : (t?.fg ?? C.ink);
             return (
               <Pressable
                 key={d}
@@ -63,17 +68,17 @@ export function MonthGrid({
                 style={{
                   flex: 1,
                   aspectRatio: 1,
-                  borderRadius: 10,
+                  borderRadius: 999,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: isSel ? C.dark : (t?.bg ?? C.surface),
-                  borderWidth: d === today ? 2 : 1,
-                  borderColor: d === today ? C.blue : t ? "transparent" : C.line,
+                  backgroundColor: bg,
+                  borderWidth: ring && !isSel && !isToday ? 1.5 : 0,
+                  borderColor: C.danger,
                   opacity: onPress && !on ? 0.35 : 1,
                 }}
               >
-                <Text style={{ fontSize: 14.5, fontWeight: "600", color: isSel ? "#fff" : (t?.fg ?? C.ink) }}>{Number(d.slice(8))}</Text>
-                {dot?.(d) ? <View style={{ position: "absolute", bottom: 5, width: 5, height: 5, borderRadius: 3, backgroundColor: isSel ? "#fff" : C.orange }} /> : null}
+                <Text style={{ fontSize: 14, fontWeight: "700", color: fg }}>{Number(d.slice(8))}</Text>
+                {dot?.(d) ? <View style={{ position: "absolute", bottom: 4, width: 5, height: 5, borderRadius: 3, backgroundColor: isSel || isToday ? "#fff" : C.orange }} /> : null}
               </Pressable>
             );
           })}

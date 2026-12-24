@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { continueTaskAction, getBadges, markNotificationsRead, setTaskStatus, submitTask, type SubmitInput } from "@/app/actions";
 import { addContentEntry, deleteContentEntry, updateContentEntry, updateContentStatus } from "@/app/(app)/content/actions";
 import { applyLeaveAction, cancelLeaveAction } from "@/app/(app)/attendance/actions";
-import { isAdminEmail } from "@/lib/admin";
+import { adminAddClient, adminAddHoliday, adminDeleteHoliday, adminSendReminders, adminSetClientHidden, adminSetMemberBlocked, adminUpdateClient, adminUpdateMember } from "@/app/(app)/admin/actions";
+import { getAdminState, isAdminEmail, unlockAdmin } from "@/lib/admin";
 import { attendance, getHolidays, getLeaves, isMonth, monthDays, summarize, thisMonth } from "@/lib/attendance";
 import { getCurrentMember, mobileToken } from "@/lib/auth";
 import { dmRoom, lastMessages, teamRoom, unreadByRoom } from "@/lib/chat";
@@ -14,7 +15,7 @@ import { allMembers, memberByEmail, normaliseEmail, registerMember } from "@/lib
 import { listNotifications } from "@/lib/notifications";
 import { checkCode, sendCode } from "@/lib/otp";
 import { otpEnabled, sign, verify } from "@/lib/session";
-import { listTasks, listUnfinished } from "@/lib/store";
+import { listTasks, listUnfinished, taskCounts } from "@/lib/store";
 import { dateKey, shiftDateKey } from "@/lib/time";
 import type { Member, Status } from "@/lib/types";
 
@@ -42,6 +43,13 @@ import type { Member, Status } from "@/lib/types";
  *   GET  /chat/rooms                                   (messages: the existing /api/chat with the same Bearer header)
  *   GET  /notifications  ·  POST /notifications/read
  *   GET  /badges
+ *
+ * Admin (ADMIN_EMAILS only; unlock with ADMIN_PASSWORD, then send "X-EC4U-Admin: <token>"):
+ *   GET  /admin/status  ·  POST /admin/unlock { password } → { token, expiresAt }
+ *   GET  /admin/dashboard  ·  POST /admin/reminders
+ *   GET  /admin/members  ·  PATCH /admin/members/:id { name, teamId }  ·  POST /admin/members/:id/block { blocked }
+ *   GET  /admin/clients  ·  POST /admin/clients { name, link }  ·  PUT /admin/clients/:id  ·  POST /admin/clients/:id/hidden { hidden }
+ *   GET  /admin/holidays ·  POST /admin/holidays { date, name }  ·  DELETE /admin/holidays/:date
  */
 export const dynamic = "force-dynamic";
 
@@ -259,12 +267,100 @@ async function handle(method: string, path: string[], req: Request, me: Member) 
   return fail("Not found", 404);
 }
 
+/* ---------- admin ---------- */
+
+async function adminRoutes(method: string, path: string[], req: Request) {
+  const [, a, b, c] = path;
+  const route = `${method} ${a ?? ""}${b ? "/:id" : ""}${c ? `/${c}` : ""}`;
+  const state = await getAdminState();
+  if (state.state === "not-admin") return fail("Not found", 404); // don't reveal admin routes
+  if (route === "GET status") return json({ ok: true, state: mongoEnabled() ? state.state : "not-configured" });
+  if (route === "POST unlock") {
+    const res = await unlockAdmin(str((await body(req)).password), true);
+    return json(res, res.ok ? 200 : 400);
+  }
+  if (!mongoEnabled() || state.state === "not-configured") return fail("The Admin panel needs MONGODB_URI and ADMIN_PASSWORD on the server.", 503);
+  if (state.state !== "unlocked") return json({ ok: false, error: "Unlock the Admin panel with the admin password.", locked: true }, 403);
+  const done = (res: { ok: boolean }) => json(res, res.ok ? 200 : 400);
+
+  switch (route) {
+    case "GET dashboard": {
+      const today = dateKey();
+      const [todays, yesterdays, members, clients] = await Promise.all([listTasks({ dateKey: today }), listTasks({ dateKey: shiftDateKey(today, -1) }), allMembers(), getClients({ includeHidden: false })]);
+      const active = members.filter((m) => !m.blocked);
+      const submitted = new Set(todays.map((t) => t.memberId));
+      const teams = TEAMS.map((t) => {
+        const inTeam = active.filter((m) => m.teamId === t.id);
+        return { id: t.id, name: t.name, code: t.code, color: t.color, total: inTeam.length, done: inTeam.filter((m) => submitted.has(m.id)).length, pending: inTeam.filter((m) => !submitted.has(m.id)).map((m) => m.name) };
+      });
+      return json({
+        ok: true,
+        date: today,
+        updates: todays.length,
+        vsYesterday: todays.length - yesterdays.length,
+        members: active.length,
+        updated: active.filter((m) => submitted.has(m.id)).length,
+        clientsCovered: new Set(todays.map((t) => t.clientId)).size,
+        clients: clients.length,
+        teams,
+      });
+    }
+    case "POST reminders":
+      return done(await adminSendReminders());
+
+    case "GET members": {
+      const [members, counts] = await Promise.all([allMembers(), taskCounts("memberId")]);
+      return json({
+        ok: true,
+        members: members
+          .map((m) => ({ id: m.id, name: m.name, email: m.email, teamId: m.teamId, teamName: teamById(m.teamId)?.name ?? "", color: teamById(m.teamId)?.color ?? "#475569", blocked: Boolean(m.blocked), tasks: counts.get(m.id) ?? 0, isMe: m.id === state.me.id }))
+          .sort((x, y) => x.name.localeCompare(y.name)),
+      });
+    }
+    case "PATCH members/:id": {
+      const x = await body(req);
+      return done(await adminUpdateMember(b!, { name: str(x.name), teamId: str(x.teamId) }));
+    }
+    case "POST members/:id/block":
+      return done(await adminSetMemberBlocked(b!, (await body(req)).blocked === true));
+
+    case "GET clients": {
+      const [clients, counts] = await Promise.all([getClients(), taskCounts("clientId")]);
+      return json({ ok: true, clients: clients.map((cl) => ({ id: cl.id, name: cl.name, link: cl.link ?? "", hidden: Boolean(cl.hidden), tasks: counts.get(cl.id) ?? 0 })) });
+    }
+    case "POST clients": {
+      const x = await body(req);
+      return done(await adminAddClient({ name: str(x.name), link: str(x.link) }));
+    }
+    case "PUT clients/:id": {
+      const x = await body(req);
+      return done(await adminUpdateClient(b!, { name: str(x.name), link: str(x.link) }));
+    }
+    case "POST clients/:id/hidden":
+      return done(await adminSetClientHidden(b!, (await body(req)).hidden === true));
+
+    case "GET holidays": {
+      const today = dateKey();
+      const year = Number(today.slice(0, 4));
+      return json({ ok: true, today, holidays: await getHolidays(`${year - 1}-01-01`, `${year + 1}-12-31`) });
+    }
+    case "POST holidays": {
+      const x = await body(req);
+      return done(await adminAddHoliday({ date: str(x.date), name: str(x.name) }));
+    }
+    case "DELETE holidays/:id":
+      return done(await adminDeleteHoliday(b!));
+  }
+  return fail("Not found", 404);
+}
+
 async function entry(method: string, req: Request, ctx: Ctx) {
   const { path } = await ctx.params;
   try {
     if (path[0] === "auth" && method === "POST") return await auth(path[1] ?? "", req);
     const me = await getCurrentMember();
     if (!me) return fail("signed out", 401);
+    if (path[0] === "admin") return await adminRoutes(method, path, req);
     return await handle(method, path, req, me);
   } catch (err) {
     console.error("[mobile api]", path.join("/"), err);

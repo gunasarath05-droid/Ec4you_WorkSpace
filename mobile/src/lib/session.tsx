@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api, setSignedOutHandler, setToken, tokenStore } from "./api";
+import { adminStore, api, setAdminToken, setSignedOutHandler, setToken, tokenStore } from "./api";
 import type { Badges, ContentLists, Me, Team } from "./types";
 
 type Session = {
@@ -11,6 +11,10 @@ type Session = {
   signIn: (token: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshBadges: () => Promise<void>;
+  /** Admins only: unlocked with the admin password on this phone (lasts 12 h). */
+  adminUnlocked: boolean;
+  unlockAdmin: (password: string) => Promise<void>;
+  lockAdmin: () => Promise<void>;
 };
 
 const Ctx = createContext<Session | null>(null);
@@ -22,12 +26,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [teams, setTeams] = useState<Team[]>([]);
   const [lists, setLists] = useState<ContentLists | null>(null);
   const [badges, setBadges] = useState<Badges>({ notifications: 0, chat: 0 });
+  const [adminUnlocked, setAdminUnlocked] = useState(false);
+
+  const lockAdmin = useCallback(async () => {
+    setAdminToken(null);
+    setAdminUnlocked(false);
+    await adminStore.clear();
+  }, []);
 
   const signOut = useCallback(async () => {
     setToken(null);
     await tokenStore.clear();
+    await lockAdmin();
     setMe(null);
-  }, []);
+  }, [lockAdmin]);
 
   const load = useCallback(async () => {
     const r = await api<MeReply>("/me");
@@ -41,6 +53,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSignedOutHandler(() => void signOut());
     (async () => {
       const saved = await tokenStore.get();
+      const [adminTok, adminExp] = ((await adminStore.get()) ?? "").split("|");
+      if (adminTok && Number(adminExp) > Date.now()) {
+        setAdminToken(adminTok);
+        setAdminUnlocked(true);
+      }
       if (saved) {
         setToken(saved);
         try {
@@ -79,7 +96,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(t);
   }, [me, refreshBadges]);
 
-  const value = useMemo(() => ({ ready, me, teams, lists, badges, signIn, signOut, refreshBadges }), [ready, me, teams, lists, badges, signIn, signOut, refreshBadges]);
+  const unlockAdmin = useCallback(async (password: string) => {
+    const r = await api<{ token: string; expiresAt: number }>("/admin/unlock", { body: { password } });
+    setAdminToken(r.token);
+    setAdminUnlocked(true);
+    await adminStore.set(`${r.token}|${r.expiresAt}`);
+  }, []);
+
+  const value = useMemo(
+    () => ({ ready, me, teams, lists, badges, signIn, signOut, refreshBadges, adminUnlocked, unlockAdmin, lockAdmin }),
+    [ready, me, teams, lists, badges, signIn, signOut, refreshBadges, adminUnlocked, unlockAdmin, lockAdmin],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
