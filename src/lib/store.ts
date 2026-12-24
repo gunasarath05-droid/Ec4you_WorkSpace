@@ -259,7 +259,7 @@ export async function continueTask(memberId: string, taskId: string): Promise<Co
   const placeholder = "pending";
   // Claim first, so a double click can't make two copies.
   const old = (await col.findOneAndUpdate(
-    { id: taskId, memberId, status: { $in: ["Pending", "In Progress"] }, continuedTo: { $exists: false }, ...LIVE },
+    { id: taskId, memberId, dateKey: { $lt: dateKey() }, status: { $in: ["Pending", "In Progress"] }, continuedTo: { $exists: false }, ...LIVE },
     { $set: { continuedTo: placeholder } } as never,
     { projection: PROJECTION.projection },
   )) as Task | null;
