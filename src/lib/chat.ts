@@ -1,6 +1,8 @@
 import { randomUUID } from "crypto";
 import { teamById } from "./data";
 import { getDb } from "./db";
+import { allMembers } from "./members";
+import { pushEnabled, pushLater } from "./push";
 import type { Member } from "./types";
 
 /**
@@ -66,7 +68,27 @@ export async function sendMessage(me: Member, room: string, raw: string): Promis
   const m: Message = { id: randomUUID(), room, from: me.id, text, createdAt: now, expiresAt: new Date(now.getTime() + MESSAGE_TTL_MS) };
   await messages.insertOne(m);
   await reads.updateOne({ memberId: me.id, room }, { $set: { lastReadAt: now } }, { upsert: true });
+  await pushChat(me, room, text);
   return { ok: true, message: toWire(m) };
+}
+
+/** Phone notification to everyone else in the room (one per room on the phone, newest wins). */
+async function pushChat(me: Member, room: string, text: string) {
+  if (!pushEnabled()) return;
+  const myTeam = teamById(me.teamId);
+  let to: string[];
+  let title = me.name;
+  // What the chat screen's header shows for the person who gets it.
+  let open: Record<string, string> = { title: me.name, kind: "dm", subtitle: myTeam?.name ?? "", color: myTeam?.color ?? "#475569" };
+  if (room.startsWith("team:")) {
+    const team = teamById(room.slice(5));
+    to = (await allMembers()).filter((x) => x.teamId === team?.id && x.id !== me.id && !x.blocked).map((x) => x.id);
+    title = `${me.name} · ${team?.name ?? "Team"}`;
+    open = { title: team?.name ?? "Team", kind: "team", subtitle: "Team chat", color: team?.color ?? "#475569" };
+  } else {
+    to = room.slice(3).split("|").filter((id) => id !== me.id);
+  }
+  pushLater(to, { title, body: text, href: `/chat/${encodeURIComponent(room)}?${new URLSearchParams(open)}`, tag: room });
 }
 
 export async function markRead(memberId: string, room: string) {

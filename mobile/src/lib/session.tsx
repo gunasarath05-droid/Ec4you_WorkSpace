@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { adminStore, api, setAdminToken, setSignedOutHandler, setToken, tokenStore } from "./api";
+import { unregisterPush, usePushNotifications } from "./push";
 import type { Badges, ContentLists, Me, Team } from "./types";
 
 type Session = {
@@ -35,6 +36,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
+    await unregisterPush(); // while the sign-in token still works
     setToken(null);
     await tokenStore.clear();
     await lockAdmin();
@@ -95,6 +97,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const t = setInterval(refreshBadges, 30_000);
     return () => clearInterval(t);
   }, [me, refreshBadges]);
+
+  usePushNotifications(Boolean(me), () => void refreshBadges());
 
   const unlockAdmin = useCallback(async (password: string) => {
     const r = await api<{ token: string; expiresAt: number }>("/admin/unlock", { body: { password } });

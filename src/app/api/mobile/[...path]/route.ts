@@ -14,6 +14,7 @@ import { mongoEnabled } from "@/lib/db";
 import { allMembers, memberByEmail, normaliseEmail, registerMember } from "@/lib/members";
 import { listNotifications } from "@/lib/notifications";
 import { checkCode, sendCode } from "@/lib/otp";
+import { removePushToken, savePushToken } from "@/lib/push";
 import { otpEnabled, sign, verify } from "@/lib/session";
 import { listTasks, listUnfinished, taskCounts } from "@/lib/store";
 import { dateKey, shiftDateKey } from "@/lib/time";
@@ -43,6 +44,7 @@ import type { Member, Status } from "@/lib/types";
  *   GET  /chat/rooms                                   (messages: the existing /api/chat with the same Bearer header)
  *   GET  /notifications  ·  POST /notifications/read
  *   GET  /badges
+ *   POST /push/register { token }  ·  POST /push/unregister { token }   (FCM device token for phone notifications)
  *
  * Admin (ADMIN_EMAILS only; unlock with ADMIN_PASSWORD, then send "X-EC4U-Admin: <token>"):
  *   GET  /admin/status  ·  POST /admin/unlock { password } → { token, expiresAt }
@@ -263,6 +265,14 @@ async function handle(method: string, path: string[], req: Request, me: Member) 
       if (b !== "read") break;
       await markNotificationsRead();
       return json({ ok: true });
+    case "POST push/:id": {
+      const token = str((await body(req)).token);
+      if (!token) return fail("Missing token.");
+      if (b === "register") await savePushToken(me.id, token);
+      else if (b === "unregister") await removePushToken(me.id, token);
+      else break;
+      return json({ ok: true });
+    }
   }
   return fail("Not found", 404);
 }

@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon } from "../../components/Icon";
 import { Avatar, Gradient, RoundButton } from "../../components/ui";
 import { api } from "../../lib/api";
+import { setOpenRoom } from "../../lib/push";
 import { useSession } from "../../lib/session";
 import { C } from "../../lib/theme";
 import { formatTime } from "../../lib/time";
@@ -48,6 +49,12 @@ export default function ChatRoom() {
     const t = setInterval(poll, POLL_MS);
     return () => clearInterval(t);
   }, [poll, refreshBadges]);
+
+  // No phone pop-ups for this room while it's open.
+  useEffect(() => {
+    setOpenRoom(room);
+    return () => setOpenRoom(null);
+  }, [room]);
 
   async function send() {
     const body = text.trim();

@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Firebase app config (kept out of git; copy it in before a native build)
+google-services.json

@@ -18,14 +18,23 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "in.ec4you.workspace"
+      "package": "in.ec4you.workspace",
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#F26B3A",
+          "defaultChannel": "default"
+        }
+      ]
     ],
     "scheme": "ec4u",
     "experiments": {
