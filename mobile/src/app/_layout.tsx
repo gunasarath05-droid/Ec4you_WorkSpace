@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ActivityIndicator, View } from "react-native";
+import { Splash } from "../components/Splash";
+import { UpdateBanner } from "../components/UpdateBanner";
 import { SessionProvider, useSession } from "../lib/session";
 import { C } from "../lib/theme";
 
@@ -9,19 +10,14 @@ export default function RootLayout() {
     <SessionProvider>
       <StatusBar style="dark" />
       <RootStack />
+      <UpdateBanner />
     </SessionProvider>
   );
 }
 
 function RootStack() {
   const { ready, me } = useSession();
-  if (!ready) {
-    return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: C.bg }}>
-        <ActivityIndicator size="large" color={C.orange} />
-      </View>
-    );
-  }
+  if (!ready) return <Splash />;
   // Every screen draws its own header (components/ui Header), so the native one is off.
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>

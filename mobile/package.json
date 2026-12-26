@@ -12,7 +12,9 @@
     "expo-notifications": "~58.1.12",
     "expo-router": "~58.1.2",
     "expo-secure-store": "~58.0.4",
+    "expo-splash-screen": "~58.0.16",
     "expo-status-bar": "~58.0.6",
+    "expo-updates": "~58.0.25",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
@@ -35,7 +37,8 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "update": "npx -y eas-cli@latest update --channel production --environment production --platform android"
   },
   "private": true
 }

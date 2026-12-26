@@ -1,4 +1,5 @@
 import Constants from "expo-constants";
+import * as Updates from "expo-updates";
 import { router, type Href } from "expo-router";
 import type { ReactNode } from "react";
 import { Alert, Platform, Pressable, Text, View } from "react-native";
@@ -6,6 +7,10 @@ import { Icon, type IconName } from "../../components/Icon";
 import { Avatar, Card, Header, IconTile, Muted, Pill, Screen } from "../../components/ui";
 import { useSession } from "../../lib/session";
 import { C } from "../../lib/theme";
+import { listTime } from "../../lib/time";
+
+/** "v1.1.0", plus when the running over-the-air update was published. */
+const VERSION = `v${Constants.expoConfig?.version ?? ""}${!Updates.isEmbeddedLaunch && Updates.createdAt ? ` · ${listTime(Updates.createdAt.toISOString())}` : ""}`;
 
 /** More: profile, shortcuts, the Admin section (admins only) and log out. Notifications live on the bell. */
 export default function More() {
@@ -96,7 +101,7 @@ export default function More() {
         ) : null}
 
         <Card style={{ padding: 6, gap: 0 }}>
-          <Row icon="logout" label="Log out" onPress={confirmLogout} right={<Muted size={12.5}>v{Constants.expoConfig?.version}</Muted>} />
+          <Row icon="logout" label="Log out" onPress={confirmLogout} right={<Muted size={12.5}>{VERSION}</Muted>} />
         </Card>
       </Screen>
     </View>

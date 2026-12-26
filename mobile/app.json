@@ -2,7 +2,7 @@
   "expo": {
     "name": "Workspace EC4U",
     "slug": "ec4u-workspace",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -34,6 +34,15 @@
           "color": "#F26B3A",
           "defaultChannel": "default"
         }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-mark.png",
+          "imageWidth": 96,
+          "backgroundColor": "#FFFFFF",
+          "resizeMode": "contain"
+        }
       ]
     ],
     "scheme": "ec4u",
@@ -41,7 +50,27 @@
       "typedRoutes": true
     },
     "extra": {
-      "apiUrl": "https://ec4you-workspace.vercel.app"
+      "apiUrl": "https://ec4you-workspace.vercel.app",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "21e033a7-9ebb-48ec-af80-17ce953abb6d"
+      }
+    },
+    "owner": "ec4uworkspace",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/21e033a7-9ebb-48ec-af80-17ce953abb6d",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      },
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
     }
   }
 }
