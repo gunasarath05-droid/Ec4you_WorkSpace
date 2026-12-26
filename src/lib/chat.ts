@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { teamById } from "./data";
 import { getDb } from "./db";
 import { allMembers } from "./members";
-import { pushEnabled, pushLater } from "./push";
+import { pushLater } from "./push";
 import type { Member } from "./types";
 
 /**
@@ -74,7 +74,6 @@ export async function sendMessage(me: Member, room: string, raw: string): Promis
 
 /** Phone notification to everyone else in the room (one per room on the phone, newest wins). */
 async function pushChat(me: Member, room: string, text: string) {
-  if (!pushEnabled()) return;
   const myTeam = teamById(me.teamId);
   let to: string[];
   let title = me.name;

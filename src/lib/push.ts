@@ -35,6 +35,15 @@ async function col() {
   return (await getDb()).collection<PushToken>("push_tokens");
 }
 
+/** What happened to each push, kept 3 days (TTL), so delivery problems can be seen without server logs. */
+async function log(entry: Record<string, unknown>) {
+  try {
+    await (await getDb()).collection("push_log").insertOne({ at: new Date(), ...entry });
+  } catch {
+    /* logging must never break sending */
+  }
+}
+
 export async function savePushToken(memberId: string, token: string) {
   if (!mongoEnabled() || !/^[\w:.-]{20,4096}$/.test(token)) return;
   const c = await col();
@@ -76,14 +85,16 @@ async function accessToken(sa: ServiceAccount): Promise<string> {
 
 /** Push to every registered phone of these members. Never throws. */
 export async function sendPush(memberIds: string[], msg: PushMessage) {
+  if (!memberIds.length || !mongoEnabled()) return;
   const sa = account();
-  if (!sa || !memberIds.length || !mongoEnabled()) return;
+  if (!sa) return log({ skipped: process.env.FCM_SERVICE_ACCOUNT ? "FCM_SERVICE_ACCOUNT is not a valid service account JSON" : "FCM_SERVICE_ACCOUNT is not set" });
   try {
     const c = await col();
     const tokens = await c.find({ memberId: { $in: memberIds } }).toArray();
-    if (!tokens.length) return;
+    if (!tokens.length) return log({ to: memberIds.length, devices: 0 });
     const auth = await accessToken(sa);
     const dead: string[] = [];
+    const errors: string[] = [];
     await Promise.allSettled(
       tokens.map(async ({ token }) => {
         const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
@@ -102,18 +113,21 @@ export async function sendPush(memberIds: string[], msg: PushMessage) {
         const text = await res.text();
         // The app was uninstalled or the token rotated: forget it.
         if (res.status === 404 || text.includes("UNREGISTERED") || text.includes("registration token is not a valid")) dead.push(token);
-        else console.error("FCM send failed", res.status, text.slice(0, 200));
+        else errors.push(`${res.status} ${text.replace(/\s+/g, " ").slice(0, 200)}`);
       }),
     );
     if (dead.length) await c.deleteMany({ token: { $in: dead } });
+    if (errors.length) console.error("FCM send failed", errors[0]);
+    await log({ to: memberIds.length, devices: tokens.length, sent: tokens.length - dead.length - errors.length, removed: dead.length, errors: errors.slice(0, 3) });
   } catch (err) {
     console.error("Push failed", err);
+    await log({ to: memberIds.length, error: String(err).slice(0, 300) });
   }
 }
 
 /** Send after the response has gone out, so pushes never slow a request down. */
 export function pushLater(memberIds: string[], msg: PushMessage) {
-  if (!pushEnabled() || !memberIds.length) return;
+  if (!mongoEnabled() || !memberIds.length) return;
   try {
     after(() => sendPush(memberIds, msg));
   } catch {

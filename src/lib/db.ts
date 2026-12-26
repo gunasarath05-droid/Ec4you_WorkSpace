@@ -61,6 +61,7 @@ async function ensureIndexes(db: Db) {
     // Phone push tokens (FCM), one row per device.
     db.collection("push_tokens").createIndex({ token: 1 }, { unique: true }),
     db.collection("push_tokens").createIndex({ memberId: 1, updatedAt: -1 }),
+    db.collection("push_log").createIndex({ at: 1 }, { expireAfterSeconds: 3 * 24 * 60 * 60 }),
     db.collection("chat_reads").createIndex({ memberId: 1, room: 1 }, { unique: true }),
     // Daily reminder: one per member per day, kept 60 days.
     db.collection("reminders").createIndex({ date: 1, memberId: 1 }, { unique: true }),
